@@ -1,0 +1,1 @@
+(()=>{(()=>{let t=document.documentElement,e=null;try{e=localStorage.getItem("theme")}catch{}(e==="dark"||!e&&matchMedia("(prefers-color-scheme: dark)").matches)&&(t.dataset.theme="dark"),t.classList.add("js")})();})();

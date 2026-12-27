@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /api/
+Disallow: /admin
+Disallow: /provider
+Disallow: /profile
+Disallow: /bookings
+Disallow: /favorites
+Sitemap: https://qusay2009.github.io/live-the-experience/sitemap.xml
