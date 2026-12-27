@@ -1,0 +1,1 @@
+import{p as o,q as c,z as n}from"./c-chunk-YLPY23WI.js";import{b as e,d as r}from"./c-chunk-5ACAMFEY.js";e();r();var a="lte-game";function g(){try{return c(localStorage.getItem(a))}catch{return o()}}function p(t){let l=n(t);try{localStorage.setItem(a,JSON.stringify(t))}catch{}return l}export{g as a,p as b};
