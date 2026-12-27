@@ -4,7 +4,8 @@ import { barChart } from '../lib/chart.js';
 import { badge, pager, PAY, STATUS } from './bookings.js';
 import { MOD } from './provider.js';
 import { autoSignOut, secondStep } from '../lib/secure.js';
-import { REPORT_STATUS } from './reef.js';
+
+const REPORT_STATUS = { new: ['جديد', 'New', 'warn'], reviewing: ['قيد المتابعة', 'In review', 'warn'], resolved: ['عولج', 'Resolved', 'ok'], dismissed: ['أُغلق', 'Closed', ''] };
 
 const EXP = { draft: ['مسودة', 'Draft', ''], pending: ['بانتظار المراجعة', 'In review', 'warn'], published: ['منشورة', 'Live', 'ok'], rejected: ['مرفوضة', 'Rejected', 'bad'], archived: ['مؤرشفة', 'Archived', ''] };
 const PROV = { pending: ['بانتظار المراجعة', 'In review', 'warn'], approved: ['معتمد', 'Approved', 'ok'], rejected: ['مرفوض', 'Rejected', 'bad'], suspended: ['موقوف', 'Suspended', 'bad'] };

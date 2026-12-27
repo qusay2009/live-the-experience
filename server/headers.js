@@ -17,6 +17,10 @@ export const CSP = [
   "object-src 'none'",
 ].join('; ');
 
+// The page of the virtual world alone needs two more things. 'wasm-unsafe-eval' lets its physics engine (WebAssembly, served by this site)
+// start; it does not allow eval of JavaScript. blob: plays songs a visitor picks from their own device, which never leave it.
+export const CSP_WORLD = CSP.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'").replace("media-src 'self'", "media-src 'self' blob:");
+
 export const SECURITY_HEADERS = {
   'Content-Security-Policy': CSP,
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',

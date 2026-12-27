@@ -97,6 +97,17 @@ export const catalogRoutes = {
     return json({ ok: true }, { status: 201 });
   },
 
+  // Public health probe for uptime monitoring & load balancers.
+  'GET /health': async (ctx) => {
+    const started = Date.now();
+    try {
+      const check = await db(ctx.env).rpc('health_check');
+      return json({ ok: true, status: 'healthy', db: check, ms: Date.now() - started, time: new Date().toISOString() }, { headers: { 'Cache-Control': 'no-store' } });
+    } catch {
+      return json({ ok: false, status: 'degraded', ms: Date.now() - started, time: new Date().toISOString() }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    }
+  },
+
   // Browser error monitoring. Query strings are dropped because they can hold one-time tokens.
   'POST /telemetry': async (ctx) => {
     const b = parse({ kind: v.oneOf('error', 'vitals'), message: v.optional(v.text(0, 300), ''), page: v.text(1, 200), lcp: v.optional(v.num(0, 120000)), cls: v.optional(v.num(0, 100)) }, await readJson(ctx.request));

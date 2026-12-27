@@ -14,7 +14,7 @@ export const SPOTS = { elder: { x: 78, z: -156.9, seat: 0.46 }, merchant: { x: 8
 const box = (w, h, d, m, x, y, z) => { const o = new Mesh(new BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; return o; };
 const board = (text, back) => paint(512, 128, (g) => { g.fillStyle = back; g.fillRect(0, 0, 512, 128); g.strokeStyle = '#f7e7c4'; g.lineWidth = 7; g.strokeRect(9, 9, 494, 110); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 58px "Cairo Variable", Cairo, Tahoma, sans-serif'; g.fillStyle = '#fff6df'; g.fillText(text, 256, 68, 460); });
 
-function stall(name, colors, wood) {
+export function stall(name, colors, wood) {
   const o = new Group(), cloth = paint(256, 64, (g) => { for (let i = 0; i < 8; i++) { g.fillStyle = colors[i % 2]; g.fillRect(i * 32, 0, 32, 64); } g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, 0, 256, 5); }), roof = new Mesh(new PlaneGeometry(4, 2.5), new MeshStandardMaterial({ map: cloth, side: DoubleSide, roughness: 0.9 })), lip = new Mesh(new PlaneGeometry(4, 0.4), roof.material);
   roof.rotation.x = -Math.PI / 2 + 0.2; roof.position.set(0, 2.62, -0.3); lip.position.set(0, 2.18, 0.94); roof.castShadow = true; o.add(roof, lip);
   for (const [x, z, h] of [[-1.9, 0.85, 2.36], [1.9, 0.85, 2.36], [-1.9, -1.4, 2.86], [1.9, -1.4, 2.86]]) { const p = new Mesh(new CylinderGeometry(0.045, 0.05, h, 10), wood); p.position.set(x, h / 2, z); p.castShadow = true; o.add(p); }

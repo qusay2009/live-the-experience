@@ -102,7 +102,7 @@ SITE_URL=https://example.com npm run deploy
 ## 6. الاختبارات
 
 ```bash
-npm test               # 48 اختباراً للحسابات والحجز والصلاحيات والدفع والموقع المبني
+npm test               # 67 اختباراً للحسابات والحجز والصلاحيات والدفع والموقع المبني
 npm run lint
 npm run test:browser   # رحلة كاملة في متصفح حقيقي
 ```
@@ -127,7 +127,8 @@ dist/           الموقع المبني (يُنتجه npm run build)
 
 - [البنية والتوسع وموازنة الأحمال](docs/ARCHITECTURE.md)
 - [صفحات مزوّدي الخدمة وحمايتها](docs/HOST-PAGES.md)
-- [التجربة الافتراضية ثلاثية الأبعاد](docs/VIRTUAL-EXPERIENCE.md)
+- [عالم العقبة الافتراضي: التشغيل والميزات والأصول وما بقي](docs/VIRTUAL-WORLD.md)
+- [المحاكيات السابقة](docs/VIRTUAL-EXPERIENCE.md)
 - [CDN والتخزين المؤقت](docs/CDN-CACHING.md)
 - [تحديد معدل الطلبات](docs/RATE-LIMITING.md)
 - [البريد](docs/EMAIL.md)

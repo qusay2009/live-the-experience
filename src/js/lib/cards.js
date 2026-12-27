@@ -9,8 +9,8 @@ export function picture(image, activity, { sizes = '(min-width: 900px) 25vw, 90v
   return h('picture', null, h('source', { type: 'image/avif', srcset: set('avif'), sizes }), h('img', { ...attrs, src: `/images/${key}-${widths[0]}.webp`, srcset: set('webp'), sizes }));
 }
 
-export const demo = () => h('span', { class: 'demo', title: t('بيانات تجريبية وليست عرضاً حقيقياً', 'Sample data, not a real offer') }, 'Demo');
-export const care = (n) => h('span', { class: 'care', title: t('التزامات المزوّد لحماية المرجان', 'The host’s reef-care commitments') }, icon('coral'), t(`عناية بالمرجان ${n}/8`, `Reef care ${n}/8`));
+export const demo = () => h('span', { class: 'demo', title: t('بيانات تجريبية', 'Sample listing') }, t('تجريبي', 'Demo'));
+export const care = (n) => h('span', { class: 'care', title: t('التزام حماية البحر', 'Sea care score') }, icon('coral'), `${n}/8`);
 export const rating = (e) => e.rating_count > 0 && h('span', { class: 'rating', 'aria-label': t(`التقييم ${num(e.rating_avg)} من 5، ${e.rating_count} تقييم`, `Rated ${num(e.rating_avg)} out of 5 from ${e.rating_count} reviews`) }, icon('star'), num(e.rating_avg, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), h('small', { class: 'muted' }, `(${e.rating_count})`));
 export const stars = (n) => h('span', { class: 'stars', role: 'img', 'aria-label': t(`${n} من 5`, `${n} out of 5`) }, [1, 2, 3, 4, 5].map((i) => { const s = icon('star'); if (i <= n) s.classList.add('on'); return s; }));
 
@@ -34,12 +34,14 @@ export function favButton(id, title) {
 
 export function card(e, i = 0, opts) {
   const p = price(e.price_jod), title = pick(e, 'title');
+  const place = pick(e, 'location').split(lang === 'ar' ? '،' : ',')[0];
   return h('article', { class: 'card enter', vars: { '--i': i } },
-    h('div', { class: 'card-media' }, picture(e.image, e.activity, { alt: '', ...opts }), h('div', { class: 'card-tags' }, e.is_demo && demo(), e.is_marine && care(e.reef_score))),
+    h('div', { class: 'card-media' }, picture(e.image, e.activity, { alt: '', ...opts }), h('div', { class: 'card-tags' }, e.is_demo && demo(), e.is_marine && care(e.reef_score)), h('span', { class: 'card-price-pill' }, p.main)),
     favButton(e.id, title),
-    h('h3', null, h('a', { href: link(`/experiences/${e.slug}`) }, title)),
-    h('div', { class: 'meta' }, h('span', null, icon('clock'), duration(e.duration_min)), h('span', null, icon('pin'), pick(e, 'location').split(lang === 'ar' ? '،' : ',')[0])),
-    h('div', { class: 'price-row' }, h('span', { class: 'price' }, h('b', null, p.main), p.extra && h('small', null, ` ${p.extra}`), Number(e.price_jod) > 0 && h('small', null, t(' للشخص', ' per person'))), rating(e)));
+    h('div', { class: 'card-body' },
+      h('h3', null, h('a', { href: link(`/experiences/${e.slug}`) }, title)),
+      h('div', { class: 'meta' }, h('span', null, icon('clock'), duration(e.duration_min)), h('span', null, icon('pin'), place)),
+      h('div', { class: 'price-row' }, rating(e) || h('span', { class: 'muted small' }, t('جديد', 'New')), h('span', { class: 'card-go', 'aria-hidden': 'true' }, t('احجز', 'Book'), ' ←'))));
 }
 
 export const PRACTICES = {

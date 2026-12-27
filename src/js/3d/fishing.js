@@ -8,11 +8,11 @@ import { bite, kilos, refuse, RODS } from '../lib/game-data.js';
 import { h, t } from '../lib/core.js';
 
 const V = (x, y, z) => new Vector3(x, y, z), rand = (a, b) => a + Math.random() * (b - a);
-function makeFloat() {
+export function makeFloat() {
   const g = new Group(), red = new Mesh(new SphereGeometry(0.075, 18, 12), solid('#ff4b2e', { roughness: 0.3 })), white = new Mesh(new SphereGeometry(0.077, 18, 8, 0, 6.2832, 1.57, 1.57), solid('#fff', { roughness: 0.3 })), stick = new Mesh(new CylinderGeometry(0.01, 0.01, 0.3, 6), solid('#222'));
   stick.position.y = 0.06; g.add(red, white, stick); return g;
 }
-function makeBottle() {
+export function makeBottle() {
   const g = new Group(), skin = new MeshStandardMaterial({ color: new Color('#bfe9f2'), roughness: 0.12, transparent: true, opacity: 0.62 }), b = new Mesh(new CylinderGeometry(0.075, 0.08, 0.26, 18), skin), neck = new Mesh(new CylinderGeometry(0.026, 0.074, 0.08, 16), skin), cap = new Mesh(new CylinderGeometry(0.03, 0.03, 0.03, 14), solid('#2368a8')), label = new Mesh(new CylinderGeometry(0.0815, 0.0815, 0.1, 18, 1, true), solid('#ffb400'));
   neck.position.y = 0.17; cap.position.y = 0.22; g.add(b, neck, cap, label); return g;
 }

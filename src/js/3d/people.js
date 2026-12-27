@@ -5,12 +5,13 @@ import { solid, wet } from './water.js';
 
 // Real human figures (Microsoft Rocketbox avatars, MIT licence, see /3d/people/LICENSE.txt) and the poses they take here.
 // Poses are given in the person's own space, in metres: x to their left, y up, z the way they face.
-const HAIR = ['visitor', 'merchant', 'shopkeeper', 'cook'];
+const HAIR = ['visitor', 'merchant', 'shopkeeper', 'cook', 'tourist', 'laila'], CLOTH = ['elder', 'fahd'];
 const V = (x, y, z) => new Vector3(x, y, z), CM = 100, SIDES = { L: 1, R: -1 };
+const known = new Map(), shared = (file, color) => { const id = file; if (!known.has(id)) known.set(id, texture(file, color)); return known.get(id); }; // two people with the same face share one set of pictures
 const texture = async (file, color = true) => { const m = await new TextureLoader().loadAsync(`/3d/people/${file}.webp`); if (color) m.colorSpace = SRGBColorSpace; m.anisotropy = 4; return m; };
 
 export async function loadPerson(name) {
-  const [gltf, body, head, bumps, hair, cloth] = await Promise.all([new GLTFLoader().loadAsync(`/3d/people/${name}.glb`), texture(`${name}-body`), texture(`${name}-head`), texture(`${name}-normal`, false), HAIR.includes(name) && texture(`${name}-hair`), name === 'elder' && texture('elder-cloth')]);
+  const [gltf, body, head, bumps, hair, cloth] = await Promise.all([new GLTFLoader().loadAsync(`/3d/people/${name}.glb`), shared(`${name}-body`), shared(`${name}-head`), shared(`${name}-normal`, false), HAIR.includes(name) && shared(`${name}-hair`), CLOTH.includes(name) && shared(`${name}-cloth`)]);
   const root = new Group(), space = new Group(), bones = {}, byLook = new Map(); let first;
   gltf.scene.traverse((o) => { if (o.isBone) bones[o.name.replace('Bip01_', '')] = o; if (o.isSkinnedMesh) { first ??= o; const k = o.material.name.split('_').pop(); byLook.set(k, [...(byLook.get(k) ?? []), o.geometry]); } });
   const holder = first.parent.isGroup && first.parent.children.every((o) => o.isSkinnedMesh) ? first.parent : null, looks = {
@@ -47,7 +48,7 @@ export async function loadPerson(name) {
   person.curl = (s, k, thumb = k * 0.5) => { for (const [n, axis] of Object.entries(hinges)) if (n[0] === s) { const b = bones[n], t = n.includes('Finger0'); b.quaternion.copy(rest.get(b)).multiply(new Quaternion().setFromAxisAngle(axis, t ? thumb * (n.endsWith('0') ? 0.5 : 0.35) : k * (n.length === 9 ? 1.05 : 1.2))); } };
   person.lift = (y, z = 0, x = 0) => { const p = V(x, y, z).multiplyScalar(CM); bones.Pelvis.parent.position.copy(hipRest); const b = bones.Pelvis.parent, m = b.parent === space ? new Matrix4() : frame(b.parent); b.position.copy(p.applyMatrix4(m.invert())); };
   // Gear placed on the standing figure stays with that bone from then on.
-  person.wear = (n, o) => { o.updateMatrix(); const m = new Matrix4().makeScale(CM, CM, CM).multiply(o.matrix).premultiply(frame(bones[n]).invert()); m.decompose(o.position, o.quaternion, o.scale); bones[n].add(o); o.traverse((k) => { if (k.isMesh) { k.castShadow = true; k.frustumCulled = false; } }); return o; };
+  person.wear = (n, o) => { o.updateMatrix(); const m = new Matrix4().makeScale(CM, CM, CM).multiply(o.matrix).premultiply(frame(bones[n]).invert()); m.decompose(o.position, o.quaternion, o.scale); bones[n].add(o); person.worn = [...(person.worn ?? []), o]; o.traverse((k) => { if (k.isMesh) { k.castShadow = true; k.frustumCulled = false; } }); return o; };
   person.space = space;
   return person;
 }
@@ -121,9 +122,11 @@ export function housing() { // a small camera in a dive case with one lamp on an
   const grips = [-1, 1].map((s) => tube([V(s * 0.075, -0.045, -0.01), V(s * 0.115, -0.03, -0.015), V(s * 0.115, 0.04, -0.015), V(s * 0.075, 0.05, -0.01)], 0.011, black, 12));
   o.add(box, port, glass, back, knob, lamp, bulb, ...grips, tube([V(0.11, 0.045, -0.01), V(0.18, 0.08, -0.02), V(0.17, 0.13, 0.01)], 0.007, grey, 12)); o.userData.bulb = bulb; return o;
 }
-export async function makeDiver() {
-  const p = await loadPerson('diver'), black = solid('#121517', { roughness: 0.55 }), steel = solid('#c4ccd0', { roughness: 0.25, metalness: 0.8 }), yellow = solid('#f2c21a', { roughness: 0.38 });
-  vest(p);
+export const makeDiver = async () => gearUp(await loadPerson('diver'));
+// Dresses any figure for a dive. The figure must stand in its rest pose.
+export function gearUp(p) {
+  const black = solid('#121517', { roughness: 0.55 }), steel = solid('#c4ccd0', { roughness: 0.25, metalness: 0.8 }), yellow = solid('#f2c21a', { roughness: 0.38 });
+  (p.worn ??= []).push(vest(p));
   const tank = new Group(), body = new Mesh(new LatheGeometry([[0, 0], [0.07, 0.004], [0.088, 0.03], [0.09, 0.08], [0.09, 0.48], [0.075, 0.545], [0.03, 0.575], [0.02, 0.6], [0, 0.6]].map(([x, y]) => new Vector2(x, y)), 26), yellow), boot = new Mesh(new CylinderGeometry(0.093, 0.093, 0.09, 24), black), valve = new Mesh(new CylinderGeometry(0.018, 0.018, 0.12, 12), steel), first = new Mesh(new CylinderGeometry(0.03, 0.03, 0.06, 16), steel);
   boot.position.y = 0.05; valve.rotation.z = Math.PI / 2; valve.position.y = 0.62; first.position.set(0, 0.63, 0.04); tank.add(body, boot, valve, first);
   for (const y of [0.2, 0.42]) { const s = new Mesh(new TorusGeometry(0.093, 0.008, 6, 26), black); s.scale.z = 3; s.rotation.x = Math.PI / 2; s.position.y = y; tank.add(s); }
@@ -134,10 +137,11 @@ export async function makeDiver() {
   const strap = new Mesh(new TorusGeometry(0.1, 0.009, 6, 40), black); strap.scale.set(0.86, 1.14, 2.2); strap.rotation.x = Math.PI / 2 - 0.08; strap.position.copy(eye).add(V(0, 0.006, -0.078)); p.wear('Head', strap);
   const reg = new Group(), puck = new Mesh(new CylinderGeometry(0.034, 0.038, 0.03, 24), black), ring = new Mesh(new TorusGeometry(0.034, 0.004, 8, 24), yellow); puck.rotation.x = Math.PI / 2; ring.position.z = 0.016; reg.add(puck, ring); reg.position.copy(mouth).add(V(0, -0.004, 0.034)); p.wear('Head', reg);
   // hoses follow the bones every frame, so they stay joined when the head turns
-  const hose = tube([V(0, 0, 0), V(0, 1, 0), V(0, 2, 0)], 0.009, black, 20); p.space.add(hose); hose.frustumCulled = false; p.regulator = reg; p.tank = tank;
+  const hose = tube([V(0, 0, 0), V(0, 1, 0), V(0, 2, 0)], 0.009, black, 20); p.space.add(hose); p.worn.push(hose); hose.frustumCulled = false; p.regulator = reg; p.tank = tank;
   p.fins = ['L', 'R'].map((s) => p.wear(`${s}_Foot`, fin(SIDES[s])));
-  p.camera = housing(); p.space.add(p.camera); p.camera.scale.setScalar(CM); p.camera.traverse((o) => { o.frustumCulled = false; });
+  p.camera = housing(); p.space.add(p.camera); p.worn.push(p.camera); p.camera.scale.setScalar(CM); p.camera.traverse((o) => { o.frustumCulled = false; });
   const inSpace = (o, v) => { let q = v.clone(); for (let n = o; n && n !== p.space; n = n.parent) { n.updateMatrix(); q = q.applyMatrix4(n.matrix); } return q; };
+  p.joinHose = () => { const a = inSpace(p.tank, V(0.02, 0.63, 0.05)), b = inSpace(p.regulator, V(-0.034, 0, 0)), chestR = p.at('R_Clavicle').multiplyScalar(CM); hose.geometry.dispose(); hose.geometry = new TubeGeometry(new CatmullRomCurve3([a, a.clone().lerp(chestR, 0.7).add(V(-13, 9, 0)), chestR.clone().add(V(-14, 6, 10)), b.clone().add(V(-9, -3, 0)), b]), 22, 0.95, 7); };
   // Swimming: body flat, slow flutter kicks from the hip, camera held out in front. `kick` 0..1 is effort, `look` tips the head.
   p.swim = (t, { kick = 0.4, roll = 0, bend = 0, shoot = 0 } = {}) => {
     p.reset(); p.turn('Pelvis', 1.35, 0, roll); p.turn('Spine', -0.08 - bend * 0.25, 0, roll * 0.4); p.turn('Spine1', -0.12 - bend * 0.2, 0, 0); p.turn('Neck', -0.42, 0, 0); p.turn('Head', -0.62, 0, 0);
@@ -145,7 +149,7 @@ export async function makeDiver() {
     [['L', 0], ['R', Math.PI]].forEach(([s, f], i) => { const w = Math.sin(t * (2.2 + kick * 3.2) + f), lag = Math.sin(t * (2.2 + kick * 3.2) + f - 0.9), a = 0.1 + kick * 0.3; p.leg(s, V(SIDES[s] * 0.07, w * a + 0.02, -1), V(SIDES[s] * 0.04, lag * a * 1.1 + 0.16 * (1 - kick * 0.4), -1), V(SIDES[s] * 0.06, lag * a * 1.2 - 0.12, -1)); p.fins[i].userData.blade.rotation.x = -Math.cos(t * (2.2 + kick * 3.2) + f - 0.9) * a * 0.9; });
     const chest = p.at('Spine2'), c = V(0, chest.y - 0.12 + shoot * 0.09, chest.z + 0.66 - shoot * 0.1); p.camera.position.copy(c).multiplyScalar(CM); p.camera.rotation.x = shoot * -0.1;
     for (const s of ['L', 'R']) { const k = SIDES[s]; p.reach(s, c.clone().add(V(k * 0.15, -0.025, -0.085)), V(k * 0.75, -0.7, 0)); p.hand(s, V(-k * 0.25, 0.1, 1), V(-k * 0.35, 1, 0)); p.curl(s, 0.95); }
-    const a = inSpace(p.tank, V(0.02, 0.63, 0.05)), b = inSpace(p.regulator, V(-0.034, 0, 0)), chestR = p.at('R_Clavicle').multiplyScalar(CM); hose.geometry.dispose(); hose.geometry = new TubeGeometry(new CatmullRomCurve3([a, a.clone().lerp(chestR, 0.7).add(V(-13, 9, 0)), chestR.clone().add(V(-14, 6, 10)), b.clone().add(V(-9, -3, 0)), b]), 22, 0.95, 7);
+    p.joinHose();
   };
   return p;
 }

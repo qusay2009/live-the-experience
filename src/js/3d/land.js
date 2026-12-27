@@ -13,7 +13,7 @@ const photoAt = (x) => (x < 0.207 ? fold(x, 0.207, 0.58) : x > 1 ? fold(x, 0.735
 
 // The town, its mosque and its mountains are a real photograph of Aqaba taken from the sea, stood up in a wide curve and cut along a ridge line.
 // A hazier copy of the rock rings the whole gulf. The plaza and the beach in front of the town are in shore.js.
-export async function makeLand(low) {
+export async function makeLand(low, { shore = true } = {}) {
   const land = new Group(), photo = await new TextureLoader().loadAsync(`/3d/aqaba${low ? '-s' : ''}.webp`);
   photo.colorSpace = SRGBColorSpace; photo.anisotropy = 8;
   const strip = (from, to, R, tall, seed, base, haze, town) => {
@@ -37,7 +37,7 @@ export async function makeLand(low) {
   };
   strip(-Math.PI, Math.PI, 3900, 520, 40, -9, 0.62, false);
   strip(-78 * RAD, 78 * RAD, 640, 330, 9, -8, 0.05, true);
-  const plaza = new Group(); plaza.add(makeShore(low)); land.add(plaza); land.userData.plaza = plaza;
+  const plaza = new Group(); if (shore) plaza.add(makeShore(low)); land.add(plaza); land.userData.plaza = plaza;
 
   // The flag of the Great Arab Revolt: 60 by 30 metres, on a pole of 130 metres.
   const cloth = paint(512, 256, (x) => { ['#141414', '#0a7a3d', '#f7f5ee'].forEach((f, i) => { x.fillStyle = f; x.fillRect(0, i * 85.4, 512, 86); }); x.fillStyle = '#c8102e'; x.beginPath(); x.moveTo(0, 0); x.lineTo(208, 128); x.lineTo(0, 256); x.fill(); x.strokeStyle = 'rgba(0,0,0,.10)'; for (let i = 0; i < 512; i += 32) x.strokeRect(i, -1, 0.5, 260); });

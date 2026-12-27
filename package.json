@@ -24,6 +24,7 @@
     "deploy": "npm run build && wrangler pages deploy dist"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
     "@fontsource-variable/cairo": "^6.0.0",
     "chart.js": "^4.6.4",
     "leaflet": "^1.9.4",

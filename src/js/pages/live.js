@@ -12,7 +12,7 @@ export default async function live({ calm }) {
   const stage = $('#stage'), pick = $('#live-pick'), busy = $('#live-wait');
   let world, sim, hud;
   const { canRun } = await import('../3d/world.js');
-  const clear = () => { sim?.stop(); world?.sound?.stop(); world?.dispose(); $('canvas', stage)?.remove(); hud?.el.remove(); sim = world = hud = null; stage.classList.remove('on', 'playing'); };
+  let game = null; const clear = () => { game?.dispose(); game = null; stage.classList.remove('world'); $('.world-load', stage)?.remove(); sim?.stop(); world?.sound?.stop(); world?.dispose(); $('canvas', stage)?.remove(); hud?.el.remove(); sim = world = hud = null; stage.classList.remove('on', 'playing'); };
   const canvas = () => { const c = h('canvas', { class: 'stage-canvas', tabindex: '-1', 'aria-hidden': 'true' }); $('#stage-poster').after(c); return c; };
   const menu = async () => {
     clear(); pick.hidden = false; history.replaceState(null, '', location.pathname);
@@ -20,12 +20,22 @@ export default async function live({ calm }) {
     const { idleScene } = await import('../3d/hero.js'); if (world || pick.hidden) return;
     const w = await idleScene(canvas()); if (pick.hidden) { w.dispose(); return; } world = w; world.start(); stage.classList.add('on');
   };
+  // The virtual world. It is its own bundle (3D, physics and sound) and loads only after the visitor asks for it.
+  async function enter(start, resume = null) {
+    if ($('.world-load', stage)) return;
+    clear(); pick.hidden = true; stage.classList.add('world'); history.replaceState(null, '', `${location.pathname}?try=${start}${location.search.includes('frame') ? '&frame' : ''}`);
+    const bar = h('i'), step = h('p', { role: 'status' }, t('نجهّز العالم...', 'Preparing the world...')), cover = h('div', { class: 'world-load' }, h('b', null, t('عيش العقبة', 'Live Aqaba')), h('div', { class: 'w-bar' }, bar), step, h('a', { class: 'btn btn-glass', href: link('/live') }, t('إلغاء', 'Cancel'))); bar.style.transform = 'scaleX(0)'; stage.append(cover);
+    const { openWorld } = await import('../world/index.js'), c = canvas(); c.setAttribute('aria-label', t('عالم العقبة ثلاثي الأبعاد', 'The 3D world of Aqaba')); c.removeAttribute('aria-hidden');
+    game = await openWorld(stage, c, { start, resume, onStep: (k, text) => { bar.style.transform = `scaleX(${k})`; if (text) step.textContent = text; }, onExit: (o) => (o?.again ? enter(start, o.again) : menu()).catch(broken) });
+    stage.classList.add('on', 'playing'); game.start(); game.focus(); cover.classList.add('gone'); setTimeout(() => cover.remove(), 750);
+  }
+  const open = (which) => { const at = { fishing: 'fishing', game: 'fishing', dive: 'dive', cruise: 'cruise', plaza: 'plaza', world: 'beach', beach: 'beach' }[which]; return at ? enter(at) : menu(); };
   async function play(which) {
     const name = which === 'fishing' ? 'game' : which, s = SIMS[name]; // older links say "fishing"
     if (!s || busy.hidden === false) return;
     busy.hidden = false; pick.hidden = true;
     const [{ createWorld }, { makeSound }, begin] = await Promise.all([import('../3d/world.js'), import('../3d/sound.js'), s.load(), wait(60)]);
-    clear(); history.replaceState(null, '', `${location.pathname}?try=${name}`);
+    clear(); history.replaceState(null, '', `${location.pathname}?try=${name}&old=1`);
     world = await createWorld(canvas()); world.sound = makeSound(); world.onSurface = (u) => world?.sound.under(u);
     hud = makeHud(name, s); stage.append(hud.el); stage.classList.add('on', 'playing');
     const w = world, game = await begin(world, hud); if (world !== w) { game.stop(); return; } // the visitor left while people and boats were loading
@@ -65,13 +75,15 @@ export default async function live({ calm }) {
     return self;
   }
 
+  $$('[data-world]').forEach((b) => b.addEventListener('click', () => open(b.dataset.world).catch(broken)));
   $$('[data-sim]').forEach((b) => b.addEventListener('click', () => play(b.dataset.sim).catch(broken)));
   function broken(e) { busy.hidden = true; clear(); pick.hidden = false; toast(t('تعذّر تشغيل المشهد على هذا الجهاز. يمكنك الحجز مباشرة.', 'The scene could not start on this device. You can still book directly.'), true); throw e; }
   addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !sim) return; const x = $('.hud-sheet:not([hidden]) .gs-top .icon-btn'); x ? x.click() : menu(); });
-  document.addEventListener('visibilitychange', () => { if (!world) return; document.hidden ? world.stop() : world.start(); });
-  if (!canRun()) { $$('[data-sim]').forEach((b) => { const s = SIMS[b.dataset.sim]; b.replaceWith(h('a', { href: link(`/experiences/${s.slug}`) }, [...b.childNodes])); }); $('.lead', pick).textContent = t('متصفحك لا يدعم الرسوم ثلاثية الأبعاد، لكن التجارب الحقيقية متاحة للحجز.', 'Your browser does not support 3D graphics, but the real experiences are open for booking.'); return; }
-  const wanted = new URLSearchParams(location.search).get('try');
-  if (SIMS[wanted] || wanted === 'fishing') play(wanted).catch(broken); else menu().catch(broken);
+  document.addEventListener('visibilitychange', () => { game?.pause(document.hidden); if (!world) return; document.hidden ? world.stop() : world.start(); });
+  if (!canRun()) { for (const b of $$('[data-world]')) b.remove(); $$('[data-sim]').forEach((b) => { const s = SIMS[b.dataset.sim]; b.replaceWith(h('a', { href: link(`/experiences/${s.slug}`) }, [...b.childNodes])); }); $('.lead', pick).textContent = t('متصفحك لا يدعم الرسوم ثلاثية الأبعاد، لكن التجارب الحقيقية متاحة للحجز.', 'Your browser does not support 3D graphics, but the real experiences are open for booking.'); return; }
+  addEventListener('pagehide', () => game?.store.flush());
+  const query = new URLSearchParams(location.search), wanted = query.get('try');
+  if (!wanted) menu().catch(broken); else if (query.has('old')) (SIMS[wanted] || wanted === 'fishing' ? play(wanted) : menu()).catch(broken); else open(wanted).catch(broken);
 }
 
 // The real trip behind a simulation: its price, the next free time and a button that opens the calendar.

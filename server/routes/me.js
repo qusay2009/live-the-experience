@@ -4,6 +4,7 @@ import { v, parse, PHONE } from '../lib/validate.js';
 import { limit } from '../lib/guard.js';
 import { sniff, stripMetadata } from '../lib/images.js';
 import { claims } from '../lib/session.js';
+import { read as readWorld } from '../../src/js/lib/world-data.js';
 
 const EXP = 'slug,title_ar,title_en,location_ar,location_en,lat,lng,duration_min,is_marine,is_demo,images:experience_images(asset_key,storage_path,status)';
 const today = () => new Date().toISOString();
@@ -37,6 +38,23 @@ export const meRoutes = {
       ctx.session.end();
       return json({ user: null });
     }
+  },
+
+  // Progress in the virtual world. A visitor gets 200 with nothing in it, so play works without an account.
+  'GET /world': async (ctx) => {
+    const token = await ctx.session.token();
+    if (!token) return json({ signed: false, save: null });
+    const [row] = await db(ctx.env, token).get('world_progress', { select: 'save', user_id: `eq.${ctx.session.userId()}` });
+    return json({ signed: true, save: row?.save ?? null });
+  },
+  // Only known stages, badges and counters are kept; anything else in the request is dropped before it is stored.
+  'PUT /world': async (ctx) => {
+    const token = await ctx.requireToken();
+    await limit(ctx, 'world', ctx.session.userId());
+    const { save } = await readJson(ctx.request);
+    if (!save || typeof save !== 'object' || save.v !== 1) throw new ApiError(400, 'INVALID_INPUT');
+    await db(ctx.env, token).rpc('save_world', { p_save: readWorld(save) });
+    return json({ ok: true });
   },
 
   'PATCH /me': async (ctx) => {
@@ -169,11 +187,36 @@ export const meRoutes = {
     const { d, uid } = await user(ctx);
     return json(await d.get('notifications', { select: 'id,type,data,read_at,created_at', user_id: `eq.${uid}`, order: 'created_at.desc', limit: 30 }));
   },
+  'GET /notifications/unread': async (ctx) => {
+    const { d, uid } = await user(ctx);
+    const rows = await d.get('notifications', { select: 'id,type,data,created_at', user_id: `eq.${uid}`, read_at: 'is.null', order: 'created_at.desc', limit: 50 });
+    return json({ unread: rows.length, latest: rows[0] ?? null });
+  },
+  'POST /notifications/:id/read': async (ctx, { id }) => {
+    const { d, uid } = await user(ctx);
+    try { await d.update('notifications', { id: `eq.${v.uuid(id, 'id')}`, user_id: `eq.${uid}` }, { read_at: today() }); }
+    catch (e) { if (e.code !== 'NOT_FOUND') throw e; }
+    return json({ ok: true });
+  },
   'POST /notifications/read': async (ctx) => {
     const { d, uid } = await user(ctx);
     try { await d.update('notifications', { user_id: `eq.${uid}`, read_at: 'is.null' }, { read_at: today() }); }
     catch (e) { if (e.code !== 'NOT_FOUND') throw e; } // nothing unread
     return json({ ok: true });
+  },
+  'GET /notifications/preferences': async (ctx) => {
+    const { d } = await user(ctx);
+    return json(await d.rpc('get_notification_prefs'));
+  },
+  'PATCH /notifications/preferences': async (ctx) => {
+    const { d } = await user(ctx);
+    const b = parse({
+      bell_enabled: v.optional(v.bool), booking_alerts: v.optional(v.bool),
+      review_alerts: v.optional(v.bool), payment_alerts: v.optional(v.bool), email_enabled: v.optional(v.bool),
+    }, await readJson(ctx.request));
+    return json(await d.rpc('save_notification_prefs', {
+      p_bell: b.bell_enabled, p_booking: b.booking_alerts, p_review: b.review_alerts, p_payment: b.payment_alerts, p_email: b.email_enabled,
+    }));
   },
 
   'POST /pledge': async (ctx) => {

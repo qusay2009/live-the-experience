@@ -8,18 +8,18 @@ import { noise, paint, random } from './textures.js';
 // Modelled from photographs. Distances are close to life, but this is a drawn scene, not a survey.
 export const POLE = new Vector3(6, 0, -186), JETTY = { x: 96, tip: -106, z: -150 }, QUAY = { x0: -50, x1: 62, z: -150, top: 1.7 }, BERTH = new Vector3(JETTY.x - 3.6, 0, JETTY.tip - 6);
 const T = 1000, up = new Vector3(0, 1, 0), m4 = new Matrix4(), q = new Quaternion(), p = new Vector3(), s = new Vector3(), c = new Color();
-const rep = (t, x = 1, y = 1) => { t.wrapS = t.wrapT = T; t.repeat.set(x, y); return t; };
-const skin = (map, props) => wet(new MeshStandardMaterial({ map, roughness: 0.9, envMapIntensity: 0.35, ...props }));
+export const rep = (t, x = 1, y = 1) => { t.wrapS = t.wrapT = T; t.repeat.set(x, y); return t; };
+export const skin = (map, props) => wet(new MeshStandardMaterial({ map, roughness: 0.9, envMapIntensity: 0.35, ...props }));
 const GROUND = 1.7;
 
-const many = (g, mat, list, tones) => { // list of [x, y, z, sx, sy, sz, turn]
+export const many = (g, mat, list, tones) => { // list of [x, y, z, sx, sy, sz, turn]
   const mesh = new InstancedMesh(g, mat, list.length);
   list.forEach(([x, y, z, a, b, d, t = 0], i) => { mesh.setMatrixAt(i, m4.compose(p.set(x, y, z), q.setFromAxisAngle(up, t), s.set(a, b, d))); if (tones) mesh.setColorAt(i, c.set(tones[i % tones.length])); });
   mesh.frustumCulled = false; return mesh;
 };
-const speckle = (g, w, h, n, tones, r, big = 2) => { for (let i = 0; i < n; i++) { g.fillStyle = tones[i % tones.length]; const k = 0.5 + r() * big; g.fillRect(r() * w, r() * h, k, k); } };
+export const speckle = (g, w, h, n, tones, r, big = 2) => { for (let i = 0; i < n; i++) { g.fillStyle = tones[i % tones.length]; const k = 0.5 + r() * big; g.fillRect(r() * w, r() * h, k, k); } };
 
-function facade(r, floors, bays, wall) {
+export function facade(r, floors, bays, wall) {
   return paint(256, 256, (g) => {
     g.fillStyle = wall; g.fillRect(0, 0, 256, 256); speckle(g, 256, 256, 1600, ['rgba(90,70,50,.07)', 'rgba(255,255,255,.10)'], r, 5);
     const H = 256 / floors, W = 256 / bays;
@@ -33,7 +33,7 @@ function facade(r, floors, bays, wall) {
   });
 }
 
-function frondMap() {
+export function frondMap() {
   return paint(512, 128, (g) => {
     g.lineCap = 'round';
     for (const side of [-1, 1]) for (let i = 0; i < 92; i++) { const x = 26 + i * 5.1, L = 60 * Math.sin(Math.PI * Math.min(1, 0.18 + (i / 92) * 0.86)) ** 0.6; g.strokeStyle = ['#5d7434', '#6f8740', '#4b6230', '#86984f'][(i * 3 + (side > 0 ? 1 : 0)) % 4]; g.lineWidth = 3.4; g.beginPath(); g.moveTo(x, 64); g.quadraticCurveTo(x + 14, 64 + side * L * 0.55, x + 32, 64 + side * L); g.stroke(); }
@@ -41,7 +41,7 @@ function frondMap() {
   });
 }
 // A date palm: ringed trunk, some forty arching fronds, the oldest ones dry and hanging.
-function palm(r, low) {
+export function palm(r, low) {
   const trunk = new CylinderGeometry(0.17, 0.25, 1, low ? 7 : 10, 14); trunk.translate(0, 0.5, 0); const P = trunk.attributes.position;
   for (let i = 0; i < P.count; i++) { const y = P.getY(i), k = 1 + 0.13 * Math.sin(y * 95) + 0.05 * noise(y * 40, P.getX(i) * 9, 1); P.setX(i, P.getX(i) * k + 0.25 * y * y); P.setZ(i, P.getZ(i) * k); } trunk.computeVertexNormals();
   const parts = [], n = low ? 24 : 42;
@@ -54,13 +54,13 @@ function palm(r, low) {
   }
   return [trunk, mergeGeometries(parts)];
 }
-function bush(r, low) { // round shade tree: cards of leaves standing on a ball
+export function bush(r, low) { // round shade tree: cards of leaves standing on a ball
   const parts = [], n = low ? 40 : 80; for (let i = 0; i < n; i++) { const g = new PlaneGeometry(0.62, 0.62), y = 1 - (i / n) * 1.7, R = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.4; p.set(Math.cos(a) * R, y, Math.sin(a) * R); q.setFromUnitVectors(new Vector3(0, 0, 1), p.clone().add(new Vector3(r() - 0.5, r() - 0.5, r() - 0.5)).normalize()); g.applyQuaternion(q); g.translate(p.x * 0.78, p.y * 0.62 + 1.5, p.z * 0.78); const N = g.attributes.normal; for (let j = 0; j < 4; j++) N.setXYZ(j, p.x * 0.7, 0.75, p.z * 0.7); parts.push(g); }
   return mergeGeometries(parts);
 }
-function rock(seed) { const g = new IcosahedronGeometry(1, 2), P = g.attributes.position; for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i); const k = 0.8 + 0.42 * noise(p.x * 1.5 + seed, p.y * 1.5, p.z * 1.5) + 0.1 * noise(p.x * 5, p.y * 5 + seed, p.z * 5); P.setXYZ(i, p.x * k, p.y * k * 0.72, p.z * k); } g.computeVertexNormals(); return g; }
+export function rock(seed) { const g = new IcosahedronGeometry(1, 2), P = g.attributes.position; for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i); const k = 0.8 + 0.42 * noise(p.x * 1.5 + seed, p.y * 1.5, p.z * 1.5) + 0.1 * noise(p.x * 5, p.y * 5 + seed, p.z * 5); P.setXYZ(i, p.x * k, p.y * k * 0.72, p.z * k); } g.computeVertexNormals(); return g; }
 
-function arcade(stone, plain) { // half a ring of columns with a heavy cornice, open towards the square
+export function arcade(stone, plain) { // half a ring of columns with a heavy cornice, open towards the square
   const o = new Group(), arc = 3.6, from = -arc / 2, lathe = (pts, mat) => { const m = new Mesh(new LatheGeometry(pts.map(([x, y]) => new Vector2(x, y)), 40, from, arc), mat); o.add(m); return m; };
   lathe([[9.2, 0], [9.2, 9.6]], skin(rep(paint(512, 256, (g) => { g.fillStyle = '#d8c39a'; g.fillRect(0, 0, 512, 256); for (let i = 0; i < 9; i++) { const x = i * 57 + 8; g.fillStyle = '#54432f'; g.beginPath(); g.moveTo(x, 256); g.lineTo(x, 110); g.arc(x + 20, 110, 20, Math.PI, 0); g.lineTo(x + 40, 256); g.fill(); g.fillStyle = '#3b3127'; g.fillRect(x + 8, 28, 24, 34); } })), { side: DoubleSide }));
   lathe([[9, 8.2], [13.2, 8.2], [13.2, 8.8], [13.6, 9], [13.6, 9.7], [13.1, 9.9], [13.1, 10.9], [12.6, 10.9], [12.6, 9.9], [9, 9.9]], stone).material.side = DoubleSide;

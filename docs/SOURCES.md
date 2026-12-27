@@ -19,6 +19,7 @@
 | اللمس المتكرر يجعل الأكروبورا تنكمش وتفرز المخاط، والمتفرع أهش من الكتلي | [Frontiers in Marine Science 2021](https://www.frontiersin.org/articles/10.3389/fmars.2021.696298/full) |
 | مرجان النار يلسع، وليس مرجاناً حقيقياً | [DAN](https://dan.org/health-medicine/health-resources/diseases-conditions/fire-coral/) |
 | تاريخ القلعة، ومدينة أيلة | [Wikipedia](https://en.wikipedia.org/wiki/Aqaba_Fortress)، [Wikipedia](https://en.wikipedia.org/wiki/Ailah) |
+| سفينة «سيدار برايد» قرب العقبة وإغراقها سنة 1985 | [DIVE Magazine](https://divemagazine.com/scuba-diving-travel/wreck-diving-aqaba) |
 | خط ساحل الخليج الاحتياطي على خريطة اللعبة | Natural Earth (ملكية عامة) |
 | أسعار الدولار والريال والدرهم مقابل الدينار | أسعار الربط الرسمية: 0.709 دينار، و3.75 ريال، و3.6725 درهم للدولار |
 
@@ -30,4 +31,15 @@
 
 **خلفية المشهد ثلاثي الأبعاد** (`src/static/3d`) مقصوصة من صورة العقبة في الصفحة الرئيسية (Tranthangnhat، رخصة Pexels). غُطي شخصان بعيدان فيها بأشجار مجاورة. باقي المشهد مرسوم بالكود، والأشخاص من Microsoft Rocketbox.
 
-**البرمجيات**: خط Cairo (SIL OFL 1.1)، Leaflet (BSD-2-Clause)، Chart.js (MIT)، Three.js (MIT)، نماذج الأشخاص Microsoft Rocketbox (MIT، النص في `src/static/3d/people/LICENSE.txt`)، qrcode-generator (MIT)، بيانات الخرائط © OpenStreetMap (ODbL).
+**البرمجيات**: خط Cairo (SIL OFL 1.1)، Leaflet (BSD-2-Clause)، Chart.js (MIT)، Three.js (MIT)، Rapier (Apache-2.0)، نماذج الأشخاص Microsoft Rocketbox (MIT، النص في `src/static/3d/people/LICENSE.txt`)، qrcode-generator (MIT)، بيانات الخرائط © OpenStreetMap (ODbL).
+
+**أصول العالم الافتراضي** (`src/static/3d/world` و`src/static/3d/people` و`src/static/music`):
+
+| الأصل | المصدر والرخصة |
+|---|---|
+| نماذج الأشخاص الخمسة عشر وحركاتهم (مشي، ركض، سباحة، جلوس، رقص...) | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox)، MIT. عدّلنا الملابس وصغّرنا الملفات |
+| صور الرمل والحصى | [BabylonJS Assets](https://github.com/BabylonJS/Assets)، [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). صُغّرت وعُدّلت ألوانها |
+| الصخور | Poly Haven، CC0 |
+| القوارب الأربعة، الساحة، القلعة، السوق، المظلات، الأرصفة، المرجان، الحطام | نماذج أصلية للمشروع، مبنية بالكود في `src/js/world` و`src/js/3d` |
+| أربع مقطوعات موسيقية | أصلية للمشروع، يولّدها `scripts/make-music.mjs` |
+| أصوات البحر والطيور والمحركات والخطوات | مولّدة بالكود في `src/js/world/audio.js` |

@@ -19,6 +19,9 @@ test('security headers on pages, assets, rendered pages and the API', async () =
     assert.equal(r.headers.get('access-control-allow-origin'), null, p);
   }
 });
+test('only the page of the virtual world may start WebAssembly, and it still may not run eval or outside scripts', async () => {
+  for (const p of ['/live', '/en/live']) { const csp = (await get(p)).headers.get('content-security-policy'); assert.match(csp, /script-src 'self' 'wasm-unsafe-eval';/); assert.equal(csp.match(/default-src/g).length, 1, 'one policy, not two'); assert.doesNotMatch(csp, /'unsafe-eval'|'unsafe-inline'/); }
+});
 test('private files are not served', async () => {
   for (const p of ['/.env', '/.dev.vars', '/.git/config', '/package.json', '/wrangler.jsonc', '/server/app.js', '/supabase/seed.sql']) assert.equal((await get(p)).status, 404, p);
   assert.deepEqual(files('dist').filter((f) => /\.map$|\.env|\.sql$|\.bak$|~$/.test(f)), []);
