@@ -1,0 +1,71 @@
+<section class="hero" data-depth="0">
+  <div class="hero-media" id="hero-media">{{hero}}</div>
+  <div class="wrap hero-copy">
+    <p class="place">[[العقبة، البحر الأحمر|Aqaba, Red Sea]]</p>
+    <h1><span>[[عيش العقبة|Live Aqaba]]</span> <span>[[بطريقة مختلفة|a different way]]</span></h1>
+    <p class="lead">[[اكتشف تجارب لا تُنسى بين أعماق البحر وجمال الطبيعة وروح المجتمع المحلي.|Discover unforgettable experiences between the depths of the sea, the beauty of nature and the spirit of local people.]]</p>
+    <div class="actions"><a class="btn btn-coral" href="~/experiences">[[اكتشف التجارب|Discover experiences]]</a><a class="btn btn-glass" href="#start">[[ابدأ مغامرتك|Start your adventure]]</a></div>
+  </div>
+</section>
+<section class="finder-wrap" id="start" data-depth="1"><div class="wrap">
+  <form class="finder" id="finder" action="~/experiences" role="search" aria-label="[[البحث عن تجربة|Find an experience]]">
+    <label class="f-q"><span>[[شو بتحب تجرّب؟|What would you like to try?]]</span><input name="q" type="search" maxlength="80" placeholder="[[غوص، صيد، فخار...|Diving, fishing, pottery...]]" autocomplete="off"></label>
+    <label><span>[[القسم|Category]]</span><select name="category"><option value="">[[الكل|All]]</option><option value="marine">[[بحرية|Sea]]</option><option value="eco">[[بيئية|Nature]]</option><option value="community">[[مجتمع وتراث|Community]]</option><option value="leisure">[[جولات وترفيه|Leisure]]</option></select></label>
+    <label><span>[[التاريخ|Date]]</span><input name="date" type="date"></label>
+    <label><span>[[السعر حتى|Price up to]]</span><select name="max_price"><option value="">[[أي سعر|Any price]]</option><option value="10">10 [[د.أ|JOD]]</option><option value="20">20 [[د.أ|JOD]]</option><option value="40">40 [[د.أ|JOD]]</option></select></label>
+    <button class="btn btn-coral" type="submit">{{icon:search}}[[ابحث|Search]]</button>
+    <div class="suggest" id="suggest" hidden></div>
+  </form>
+</div></section>
+
+<section class="section shore" data-depth="3"><div class="wrap">
+  <div class="head"><h2>[[تجارب العقبة|Aqaba’s experiences]]</h2><div class="tabs" id="tabs" role="group" aria-label="[[تصفية حسب القسم|Filter by category]]"><button type="button" aria-pressed="true" data-cat="">[[الأكثر طلباً|Popular]]</button><button type="button" aria-pressed="false" data-cat="marine">[[بحرية|Sea]]</button><button type="button" aria-pressed="false" data-cat="eco">[[بيئية|Nature]]</button><button type="button" aria-pressed="false" data-cat="community">[[مجتمع|Community]]</button><button type="button" aria-pressed="false" data-cat="leisure">[[ترفيه|Leisure]]</button></div></div>
+  <div class="cards cards-lead" id="cards" aria-busy="true"></div>
+  <p class="more"><a class="link-arrow" href="~/experiences">[[كل التجارب مع البحث والتصفية|All experiences, with search and filters]] {{icon:arrow}}</a></p>
+</div></section>
+
+<section class="section shallow" data-depth="8"><div class="wrap why">
+  <h2 class="reveal">[[لماذا عيش التجربة؟|Why Live the Experience?]]</h2>
+  <dl class="why-list">
+    <div class="reveal"><dt>[[كل التجارب في مكان واحد|Everything in one place]]</dt><dd>[[من غطسة الصباح إلى مائدة المساء، من دون التنقل بين الأرقام والصفحات.|From a morning dive to an evening meal, without chasing phone numbers.]]</dd></div>
+    <div class="reveal"><dt>[[أسعار واضحة|Clear prices]]</dt><dd>[[السعر للشخص بالدينار، والمجموع ظاهر قبل أن تؤكد.|A price per person in dinars, with the total shown before you confirm.]]</dd></div>
+    <div class="reveal"><dt>[[حجز سهل|Easy booking]]</dt><dd>[[اختر اليوم والساعة وعدد الأشخاص. المقعد محجوز لك لحظة التأكيد.|Pick the day, time and people. The seat is yours the moment you confirm.]]</dd></div>
+    <div class="reveal"><dt>[[دعم المشاريع المحلية|Local businesses first]]</dt><dd>[[صيادون ومراكز غوص وأصحاب قوارب وحرفيون يديرون تجاربهم بأنفسهم.|Fishers, dive centres, boat owners and makers run their own experiences.]]</dd></div>
+    <div class="reveal"><dt>[[سياحة مستدامة|Sustainable travel]]</dt><dd>[[نعرض ما يلتزم به كل مزوّد بحري، وننشر التجربة بعد مراجعتها.|We show what each sea host commits to, and publish only after review.]]</dd></div>
+    <div class="reveal"><dt>[[حماية البحر|A protected sea]]</dt><dd>[[ميثاق مرجان قبل كل تجربة بحرية، وبلاغات يتابعها المختصون.|A reef promise before every sea trip, and damage reports that get followed up.]]</dd></div>
+  </dl>
+</div></section>
+
+<section class="section reef-section" id="reef-live" data-depth="15">
+  <div class="wrap reef-head"><h2>[[حافظ على الشعاب حيّة|Keep the reef alive]]</h2><p class="lead">[[المرجان حيوان حيّ يبني بيته ببطء شديد. جرّب كيف تغيّر تصرفات صغيرة لون الشعاب.|Coral is a living animal that builds its home very slowly. See how small choices change the colour of a reef.]]</p></div>
+  {{reefsim}}
+</section>
+
+<section class="section deep" data-depth="22"><div class="wrap blue">
+  <div class="blue-copy"><h2>[[الاقتصاد الأزرق، ببساطة|The blue economy, simply put]]</h2><p>[[بحر سليم يعني رزقاً مستمراً. عندما تحجز مع صياد أو مركز غوص من أهل المدينة، يصبح المرجان الحيّ أغلى من أي مكسب سريع يضرّه.|A healthy sea means a steady living. When you book with a local fisher or dive centre, living coral becomes worth more than any quick gain that harms it.]]</p><a class="btn btn-glass" href="~/about">[[كيف نعمل|How it works]]</a></div>
+  <ol class="cycle">
+    <li class="reveal"><b>[[تحجز تجربة|You book]]</b><span>[[مباشرة من أهل العقبة|directly with people from Aqaba]]</span></li>
+    <li class="reveal"><b>[[يزيد دخل المزوّد|Hosts earn more]]</b><span>[[صياد، قارب، مركز غوص، حِرفي|a fisher, a boat, a dive centre, a maker]]</span></li>
+    <li class="reveal"><b>[[يحمي ما يعيش منه|They protect what feeds them]]</b><span>[[عوّامات بدل المراسي، ومجموعات صغيرة|buoys instead of anchors, small groups]]</span></li>
+    <li class="reveal"><b>[[تبقى الشعاب حيّة|The reef stays alive]]</b><span>[[فتعود أنت وغيرك|so you and others come back]]</span></li>
+  </ol>
+</div></section>
+
+<section class="section deeper" data-depth="30"><div class="wrap">
+  <h2>[[العقبة بالأرقام|Aqaba in numbers]]</h2>
+  <div class="facts">
+    <p class="fact fact-big"><b><span data-count="150">150</span>+</b><span>[[نوع من المرجان الصلب في محمية العقبة البحرية|hard coral species in the Aqaba Marine Reserve]]</span></p>
+    <p class="fact"><b><span data-count="500">500</span>+</b><span>[[نوع من الأسماك|fish species]]</span></p>
+    <p class="fact"><b><span data-count="7">7</span> [[كم|km]]</b><span>[[طول المحمية على الساحل الجنوبي|of protected southern coast]]</span></p>
+    <p class="fact"><b>2026</b><span>[[عام إدراجها على قائمة التراث العالمي|the year it became a World Heritage site]]</span></p>
+  </div>
+  <p class="source">[[المصدر:|Source:]] <a href="https://whc.unesco.org/en/list/1742" rel="noopener" target="_blank">UNESCO</a>[[،|,]] <a href="https://www.aseza.jo/EN/Pages/Aqaba_Marine_Reserve" rel="noopener" target="_blank">ASEZA</a></p>
+  <div class="live"><h3>[[المنصة الآن|The platform right now]] <span class="demo" id="stats-demo">Demo</span></h3><dl id="stats" class="stats"></dl><p class="note" id="stats-note">[[أعداد مباشرة من قاعدة البيانات. التجارب المعروضة حالياً تجريبية إلى أن ينضم مزوّدون حقيقيون.|Live counts from our database. The listings shown today are samples until real hosts join.]]</p></div>
+</div></section>
+
+<section class="section abyss" data-depth="36"><div class="wrap">
+  <div class="head"><h2>[[ماذا يقول الزوار|What visitors say]] <span class="demo">Demo</span></h2></div>
+  <div class="voices" id="voices"></div>
+  <div class="next"><div class="head"><h2>[[المبادرات القادمة|Next initiatives]]</h2><a class="link-arrow" href="~/initiatives">[[كل المبادرات|All initiatives]] {{icon:arrow}}</a></div><div id="acts" class="acts"></div></div>
+</div></section>
+<div class="depth" id="depth" aria-hidden="true"><i></i><b dir="ltr">0 m</b></div>

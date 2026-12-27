@@ -1,0 +1,19 @@
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .25s; }
+@keyframes surface { from { opacity: 0; translate: 0 38px; } }
+@keyframes rise { from { opacity: 0; translate: 0 18px; } }
+@keyframes pop { 40% { scale: 1.35; } }
+@keyframes shimmer { from { background-position: 120% 0; } to { background-position: -60% 0; } }
+@keyframes swim { 0%, 100% { translate: 0 0; } 25% { translate: 34px -9px; } 50% { translate: 70px 3px; } 75% { translate: 30px 10px; } }
+@keyframes cruise { from { translate: -260px 20px; } to { translate: 1120px -30px; } }
+.js .reveal:not(.in) { opacity: 0; translate: 0 26px; }
+.reveal { transition: opacity .8s var(--ease), translate .8s var(--ease); }
+.card.enter { animation: rise .55s var(--ease) both; animation-delay: calc(var(--i, 0) * 55ms); }
+.swim { animation: swim 11s ease-in-out infinite; } .swim-1 { animation-duration: 14s; animation-delay: -4s; } .swim-2 { animation-duration: 17s; animation-delay: -8s; } .swim-3 { animation-duration: 9s; } .swim-school { animation-duration: 21s; } .swim-turtle { animation: cruise 48s linear infinite; animation-delay: -10s; }
+.paused .swim { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  @view-transition { navigation: none; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+  .swim { animation: none !important; } .js .reveal:not(.in) { opacity: 1; translate: none; }
+}

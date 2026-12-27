@@ -1,0 +1,23 @@
+@import "@fontsource-variable/cairo/wght.css";
+
+:root {
+  --ocean-950: #03202e; --ocean-900: #042c40; --ocean-800: #073b55; --ocean-600: #0b5f83;
+  --turquoise: #12a5a8; --aqua: #7fdbda; --coral: #ff6b4a; --coral-deep: #bf3a18; --sand: #f6efe2; --sand-2: #e9d9bd; --white: #fff;
+
+  --bg: var(--white); --surface: var(--white); --tint: var(--sand); --text: var(--ocean-950); --muted: #47616d; --line: #d9dfdc;
+  --link: #0a5f7a; --accent-text: var(--coral-deep); --field: var(--white); --shadow: 0 18px 50px -18px rgb(3 32 46 / .28);
+  --chart: #00918c; --ok: #17704a; --warn: #8a5a00; --bad: #b3261e;
+
+  --r-s: 10px; --r: 16px; --r-l: 28px;
+  --gap: clamp(1rem, 2.4vw, 1.75rem);
+  --wrap: 1240px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --font: "Cairo Variable", Cairo, Tahoma, sans-serif;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --bg: #031a26; --surface: #06293b; --tint: #042230; --text: #eef6f5; --muted: #a9c2c9; --line: #1c4256;
+  --link: #7fdbda; --accent-text: #ff9a80; --field: #042230; --shadow: 0 18px 50px -18px rgb(0 0 0 / .6);
+  --chart: #25aeb0; --ok: #6fd6a4; --warn: #ffc861; --bad: #ff9a90;
+  color-scheme: dark;
+}

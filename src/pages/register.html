@@ -1,0 +1,10 @@
+<section class="auth"><div class="auth-art" aria-hidden="true">{{authart}}</div><div class="auth-box">{{logo}}<h1>[[أنشئ حسابك|Create your account]]</h1>
+<form class="form" id="auth-form" data-kind="register" novalidate>
+<label>[[الاسم الكامل|Full name]]<input name="full_name" required minlength="2" maxlength="80" autocomplete="name"></label>
+<label>[[البريد الإلكتروني|Email]]<input name="email" type="email" required autocomplete="email" dir="ltr"></label>
+<label>[[كلمة المرور|Password]]<span class="pw"><input name="password" type="password" required autocomplete="new-password" dir="ltr" aria-describedby="pw-rules"><button type="button" class="icon-btn" data-eye aria-label="[[إظهار كلمة المرور|Show password]]" aria-pressed="false">{{icon:eye}}</button></span></label>
+{{pwrules}}
+<label>[[تأكيد كلمة المرور|Confirm password]]<input name="confirm" type="password" required autocomplete="new-password" dir="ltr"></label>
+<label class="check"><input type="checkbox" name="accept" required><span>[[أوافق على|I agree to the]] <a href="~/terms">[[شروط الاستخدام|terms of use]]</a> [[و|and]] <a href="~/privacy">[[سياسة الخصوصية|privacy policy]]</a></span></label>
+<p class="form-error" role="alert"></p><button class="btn btn-coral btn-wide" type="submit">[[إنشاء الحساب|Create account]]</button></form>
+<p>[[لديك حساب؟|Already have an account?]] <a href="~/login" data-keep-next>[[سجّل الدخول|Sign in]]</a></p></div></section>

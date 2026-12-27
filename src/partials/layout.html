@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="{{lang}}" dir="{{dir}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+{{robots}}
+<link rel="canonical" href="{{canonical}}">
+<link rel="alternate" hreflang="ar" href="{{url_ar}}">
+<link rel="alternate" hreflang="en" href="{{url_en}}">
+<link rel="alternate" hreflang="x-default" href="{{url_ar}}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="[[عيش التجربة|LIVE THE EXPERIENCE]]">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:url" content="{{canonical}}">
+<meta property="og:image" content="{{site}}/og.jpg">
+<meta property="og:locale" content="[[ar_JO|en_US]]">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#04384f">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="{{font}}" as="font" type="font/woff2" crossorigin>
+<script src="{{boot}}"></script>
+<link rel="stylesheet" href="{{css}}">
+{{extra_css}}
+<script type="module" src="{{app}}"></script>
+{{jsonld}}
+</head>
+<body data-page="{{page}}" class="page-{{page}}">
+<a class="skip" href="#main">[[تجاوز إلى المحتوى|Skip to content]]</a>
+{{sprite}}
+<header class="nav" id="nav">
+  <a class="brand" href="~/" aria-label="[[عيش التجربة، الصفحة الرئيسية|LIVE THE EXPERIENCE, home]]">{{logo}}<span class="brand-text"><b>عيش التجربة</b><small lang="en" dir="ltr">LIVE THE EXPERIENCE</small></span></a>
+  <nav class="nav-links" id="nav-links" aria-label="[[التنقل الرئيسي|Main]]">
+    <a href="~/experiences">[[التجارب|Experiences]]</a>
+    <a href="~/reef">[[احمِ المرجان|Protect the reef]]</a>
+    <a href="~/initiatives">[[المبادرات|Initiatives]]</a>
+    <a href="~/about">[[عن المنصة|About]]</a>
+  </nav>
+  <div class="nav-tools">
+    <a class="tool lang" href="{{switch}}" lang="[[en|ar]]" hreflang="[[en|ar]]"><span class="long">[[English|العربية]]</span><span class="short" aria-hidden="true">[[EN|ع]]</span></a>
+    <button class="tool icon-btn" id="theme" type="button" aria-label="[[تبديل الوضع الداكن|Toggle dark mode]]">{{icon:moon}}{{icon:sun}}</button>
+    <div class="account" id="account"><a class="btn btn-small" href="~/login">[[تسجيل الدخول|Sign in]]</a></div>
+    <button class="tool icon-btn burger" id="burger" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="[[القائمة|Menu]]">{{icon:menu}}{{icon:close}}</button>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+{{content}}
+</main>
+<footer class="footer">
+  <div class="wrap footer-grid">
+    <div class="footer-about">
+      <a class="brand" href="~/">{{logo}}<span class="brand-text"><b>عيش التجربة</b><small lang="en" dir="ltr">LIVE THE EXPERIENCE</small></span></a>
+      <p>[[منصة تجمع تجارب العقبة البحرية والبيئية والمجتمعية في مكان واحد، وتدعم أهلها وتحمي بحرها.|One place for Aqaba’s sea, nature and community experiences. It supports local people and protects their sea.]]</p>
+      <p class="motto" lang="en" dir="ltr">Discover Aqaba. Live Every Moment. Protect the Sea.</p>
+    </div>
+    <nav aria-label="[[التجارب|Experiences]]"><h2>[[التجارب|Experiences]]</h2><a href="~/category/marine">[[التجارب البحرية|Sea]]</a><a href="~/category/eco">[[التجارب البيئية|Reef and nature]]</a><a href="~/category/community">[[المجتمع والتراث|Community and heritage]]</a><a href="~/category/leisure">[[الجولات والترفيه|Tours and leisure]]</a></nav>
+    <nav aria-label="[[المنصة|Platform]]"><h2>[[المنصة|Platform]]</h2><a href="~/reef">[[احمِ المرجان|Protect the reef]]</a><a href="~/reef#report">[[أبلغ عن ضرر|Report damage]]</a><a href="~/provider">[[انضم كمزوّد خدمة|Become a host]]</a><a href="~/contact">[[تواصل معنا|Contact us]]</a></nav>
+    <nav aria-label="[[معلومات قانونية|Legal]]"><h2>[[معلومات|Information]]</h2><a href="~/privacy">[[سياسة الخصوصية|Privacy policy]]</a><a href="~/terms">[[شروط الاستخدام|Terms of use]]</a><a href="~/credits">[[مصادر الصور والمعلومات|Photo and fact sources]]</a>
+      <label class="currency-pick">[[العملة|Currency]] <select id="currency"><option value="JOD">JOD</option></select></label></nav>
+  </div>
+  <div class="wrap social" id="social" hidden></div>
+  <div class="wrap footer-end"><p>© {{year}} [[عيش التجربة. صاحب المشروع: خليل أشرف خليل الرياطي.|LIVE THE EXPERIENCE. Project owner: Khalil Ashraf Khalil Al-Riyati.]]</p><p>[[تطوير: قصي أشرف الرياطي|Developed by Qusay Ashraf Al-Riyati]] · <a href="mailto:qusayalrytai@gmail.com" dir="ltr">qusayalrytai@gmail.com</a></p></div>
+</footer>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<noscript><p class="noscript">[[يحتاج البحث والحجز إلى تفعيل JavaScript.|Search and booking need JavaScript.]]</p></noscript>
+</body>
+</html>

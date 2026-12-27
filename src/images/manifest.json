@@ -1,0 +1,249 @@
+{
+  "hero": {
+    "file": "hero.jpg",
+    "alt_ar": "مدينة العقبة وجبالها من البحر",
+    "alt_en": "Aqaba and its mountains seen from the sea",
+    "author": "Thắng-Nhật Trần",
+    "source": "https://www.pexels.com/photo/view-of-aqaba-from-the-bay-jordan-17646516/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "place_ar": "العقبة، الأردن",
+    "place_en": "Aqaba, Jordan"
+  },
+  "reef-dive": {
+    "file": "reef-dive.jpg",
+    "alt_ar": "غواص بين أسماك برتقالية قرب شعاب مرجانية",
+    "alt_en": "A diver among orange fish beside a coral reef",
+    "author": "Muhammed Özel",
+    "source": "https://www.pexels.com/photo/scuba-diver-exploring-vibrant-coral-reef-28584677/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/"
+  },
+  "dive-lesson": {
+    "file": "dive-lesson.jpg",
+    "alt_ar": "غواصان فوق مرجان كبير",
+    "alt_en": "Two divers above a large coral",
+    "author": "Carlos Jamaica",
+    "source": "https://www.pexels.com/photo/scuba-divers-near-a-coral-reef-12219092/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "place_ar": "سانتا مارتا، كولومبيا",
+    "place_en": "Santa Marta, Colombia"
+  },
+  "boat-trip": {
+    "file": "boat-trip.jpg",
+    "alt_ar": "قارب قرب حافة شعاب مرجانية من الجو",
+    "alt_en": "A boat beside a reef edge, seen from above",
+    "author": "Mikhail Nilov",
+    "source": "https://www.pexels.com/photo/aerial-shot-of-a-watercraft-on-the-sea-8356118/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/"
+  },
+  "launch-cruise": {
+    "file": "launch-cruise.jpg",
+    "alt_ar": "غروب على شاطئ العقبة وقارب راسٍ",
+    "alt_en": "Sunset at an Aqaba beach with a moored boat",
+    "author": "DAVKA Eyal Gur",
+    "source": "https://www.pexels.com/photo/scenic-sunset-at-aqaba-s-red-sea-beach-41513039/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "place_ar": "العقبة، الأردن",
+    "place_en": "Aqaba, Jordan"
+  },
+  "fishing": {
+    "file": "fishing.jpg",
+    "alt_ar": "قوارب صيد في البحر عند الفجر",
+    "alt_en": "Fishing boats at sea at dawn",
+    "author": "Renjith Tomy Pkm",
+    "source": "https://www.pexels.com/photo/fishermen-boats-on-serene-ocean-at-dawn-41387797/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/"
+  },
+  "jet-ski": {
+    "file": "jet-ski.jpg",
+    "alt_ar": "شخص على دراجة مائية",
+    "alt_en": "A rider on a jet ski",
+    "author": "Keegan Checks",
+    "source": "https://www.pexels.com/photo/man-on-jet-ski-18636559/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/"
+  },
+  "banana-boat": {
+    "file": "banana-boat.jpg",
+    "alt_ar": "مجموعة بسترات نجاة على قارب الموز",
+    "alt_en": "A group in life jackets on a banana boat",
+    "author": "Felicia Navarrete",
+    "source": "https://www.pexels.com/photo/group-enjoying-a-banana-boat-ride-in-acapulco-34068096/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "place_ar": "أكابولكو، المكسيك",
+    "place_en": "Acapulco, Mexico"
+  },
+  "parasailing": {
+    "file": "parasailing.jpg",
+    "alt_ar": "شخصان يطيران بالمظلة خلف قارب",
+    "alt_en": "Two people parasailing behind a boat",
+    "author": "anna-m. w.",
+    "source": "https://www.pexels.com/photo/two-people-parasailing-1074451/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "place_ar": "إسبانيا",
+    "place_en": "Spain"
+  },
+  "group-cruise": {
+    "file": "group-cruise.jpg",
+    "alt_ar": "يخت سياحي في عرض البحر",
+    "alt_en": "A tour yacht on the open sea",
+    "author": "Maria Kozlova",
+    "source": "https://www.pexels.com/photo/luxury-yacht-on-open-sea-with-blue-skies-41332263/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/"
+  },
+  "marine-life": {
+    "file": "marine-life.jpg",
+    "alt_ar": "سلحفاة بحرية وغواص قرب جدار مرجاني",
+    "alt_en": "A sea turtle and a diver beside a reef wall",
+    "author": "Graham Henderson",
+    "source": "https://www.pexels.com/photo/man-in-black-diving-suit-in-water-7169293/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/"
+  },
+  "coral-closeup": {
+    "file": "coral-closeup.jpg",
+    "alt_ar": "مرجان صلب وأسماك برتقالية",
+    "alt_en": "Hard corals and orange fish",
+    "author": "Francesco Ungaro",
+    "source": "https://www.pexels.com/photo/tropical-reef-underwater-17975649/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/"
+  },
+  "biodiversity": {
+    "file": "biodiversity.jpg",
+    "alt_ar": "سرب أسماك فوق شعاب مرجانية",
+    "alt_en": "A school of fish over a coral reef",
+    "author": "Ayden Zaki",
+    "source": "https://www.pexels.com/photo/school-of-fish-swimming-over-a-coral-reef-8029851/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "place_ar": "السعودية",
+    "place_en": "Saudi Arabia"
+  },
+  "buoyancy": {
+    "file": "buoyancy.jpg",
+    "alt_ar": "غواص يطفو فوق المرجان دون لمسه",
+    "alt_en": "A diver floating above coral without touching it",
+    "author": "John Cahil Rom",
+    "source": "https://www.pexels.com/photo/person-in-black-suit-diving-underwater-10053305/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/"
+  },
+  "beach-initiative": {
+    "file": "beach-initiative.jpg",
+    "alt_ar": "متطوعون ينظفون شاطئاً",
+    "alt_en": "Volunteers cleaning a beach",
+    "author": "Ron Lach",
+    "source": "https://www.pexels.com/photo/people-at-the-beach-picking-up-the-trash-9034669/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/"
+  },
+  "awareness": {
+    "file": "awareness.jpg",
+    "alt_ar": "متطوعون يجمعون البلاستيك",
+    "alt_en": "Volunteers collecting plastic",
+    "author": "Thirdman",
+    "source": "https://www.pexels.com/photo/volunteer-people-picking-up-trash-and-plastics-7656742/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/"
+  },
+  "local-food": {
+    "file": "local-food.jpg",
+    "alt_ar": "سمك مشوي مع الأرز والسلطة",
+    "alt_en": "Grilled fish with rice and salad",
+    "author": "Sharafat Siddiqui",
+    "source": "https://www.pexels.com/photo/delicious-grilled-sea-bass-with-sides-on-plate-38268399/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/"
+  },
+  "fisherman-day": {
+    "file": "fisherman-day.jpg",
+    "alt_ar": "صياد يصلح شبكته",
+    "alt_en": "A fisherman mending his net",
+    "author": "Pareekshith Indeever",
+    "source": "https://www.pexels.com/photo/fisherman-knitting-fish-net-10919575/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/"
+  },
+  "maritime-trades": {
+    "file": "maritime-trades.jpg",
+    "alt_ar": "صياد مع شباكه على قارب خشبي",
+    "alt_en": "A fisherman with his nets on a wooden boat",
+    "author": "berobscura",
+    "source": "https://www.pexels.com/photo/man-people-woman-water-28223605/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "place_ar": "إغنه أدا، تركيا",
+    "place_en": "İğneada, Türkiye"
+  },
+  "pottery": {
+    "file": "pottery.jpg",
+    "alt_ar": "يدا خزّاف تشكّلان الطين",
+    "alt_en": "A potter’s hands shaping clay",
+    "author": "Javier Balseiro",
+    "source": "https://www.pexels.com/photo/potter-s-hands-shaping-clay-on-a-wheel-34230986/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/"
+  },
+  "cooking": {
+    "file": "cooking.jpg",
+    "alt_ar": "فرد العجين على طاولة خشبية",
+    "alt_en": "Rolling dough on a wooden table",
+    "author": "Emre Gencer",
+    "source": "https://www.pexels.com/photo/hand-rolling-dough-22988908/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/"
+  },
+  "community": {
+    "file": "community.jpg",
+    "alt_ar": "إبريق شاي على النار عند الغروب",
+    "alt_en": "A tea kettle on a fire at sunset",
+    "author": "Matan Levanon",
+    "source": "https://www.pexels.com/photo/kettle-on-top-of-a-bonfire-in-an-open-f-3372792/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "place_ar": "وادي رم، الأردن",
+    "place_en": "Wadi Rum, Jordan"
+  },
+  "culture-night": {
+    "file": "culture-night.jpg",
+    "alt_ar": "عازف عود",
+    "alt_en": "An oud player",
+    "author": "Serkan Gönültaş",
+    "source": "https://www.pexels.com/photo/14700055/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "place_ar": "ملاطية، تركيا",
+    "place_en": "Malatya, Türkiye"
+  },
+  "family-beach": {
+    "file": "family-beach.jpg",
+    "alt_ar": "شاطئ ونخيل في العقبة",
+    "alt_en": "A beach with palm trees in Aqaba",
+    "author": "Andrea Imre",
+    "source": "https://www.pexels.com/photo/tropical-sea-shore-in-town-in-jordan-17198743/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "place_ar": "العقبة، الأردن",
+    "place_en": "Aqaba, Jordan"
+  },
+  "wadi-rum": {
+    "file": "wadi-rum.jpg",
+    "alt_ar": "قافلة جمال في وادي رم عند الغروب",
+    "alt_en": "A camel caravan in Wadi Rum at sunset",
+    "author": "Andrea Imre",
+    "source": "https://www.pexels.com/photo/camels-caravan-on-desert-at-sunset-17472762/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "place_ar": "وادي رم، الأردن",
+    "place_en": "Wadi Rum, Jordan"
+  }
+}

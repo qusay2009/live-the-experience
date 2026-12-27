@@ -1,0 +1,8 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "live-the-experience",
+  "compatibility_date": "2026-12-01",
+  "pages_build_output_dir": "dist",
+  "observability": { "enabled": true }
+  // Secrets are NOT set here. Add SUPABASE_URL, SUPABASE_ANON_KEY, GATEWAY_SECRET and SITE_URL in the Cloudflare dashboard.
+}

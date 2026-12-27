@@ -1,0 +1,21 @@
+<section class="page-top"><div class="wrap"><h1>{{h1}}</h1><p class="lead">{{intro}}</p></div></section>
+<section class="wrap catalog" data-category="{{category}}">
+  <form class="filters" id="filters" role="search" aria-label="[[تصفية التجارب|Filter experiences]]">
+    <div class="filters-bar"><label class="grow"><span class="sr">[[بحث|Search]]</span><input name="q" type="search" maxlength="80" placeholder="[[ابحث باسم التجربة أو وصفها|Search by name or description]]"></label>
+    <label><span class="sr">[[الترتيب|Sort]]</span><select name="sort"><option value="popular">[[الأكثر شعبية|Most popular]]</option><option value="rating">[[الأعلى تقييماً|Top rated]]</option><option value="price_asc">[[السعر: الأقل أولاً|Price: low to high]]</option><option value="price_desc">[[السعر: الأعلى أولاً|Price: high to low]]</option><option value="duration">[[الأقصر مدة|Shortest first]]</option></select></label>
+    <button class="btn btn-line" type="button" id="toggle-filters" aria-expanded="false" aria-controls="more-filters">[[الفلاتر|Filters]]</button></div>
+    <div class="more-filters" id="more-filters">
+      <label>[[القسم|Category]]<select name="category"><option value="">[[الكل|All]]</option><option value="marine">[[التجارب البحرية|Sea]]</option><option value="eco">[[التجارب البيئية|Reef and nature]]</option><option value="community">[[المجتمع والتراث|Community and heritage]]</option><option value="leisure">[[الجولات والترفيه|Tours and leisure]]</option></select></label>
+      <label>[[المكان|Place]]<input name="place" maxlength="80" placeholder="[[مثال: الشاطئ الجنوبي|e.g. South Beach]]"></label>
+      <label>[[التاريخ|Date]]<input name="date" type="date"></label>
+      <label>[[عدد الأشخاص|People]]<input name="people" type="number" min="1" max="100" inputmode="numeric"></label>
+      <div class="pair" role="group" aria-label="[[السعر بالدينار|Price in JOD]]"><label>[[السعر من|Price from]]<input name="min_price" type="number" min="0" max="5000" inputmode="numeric"></label><label>[[إلى|to]]<input name="max_price" type="number" min="0" max="5000" inputmode="numeric"></label></div>
+      <label>[[المدة|Duration]]<select name="duration"><option value="">[[أي مدة|Any]]</option><option value="0-60">[[حتى ساعة|Up to 1 hour]]</option><option value="60-180">[[من ساعة إلى 3 ساعات|1 to 3 hours]]</option><option value="180-1440">[[أكثر من 3 ساعات|Over 3 hours]]</option></select></label>
+      <label class="check"><input type="checkbox" name="reef" value="1"><span>[[عناية عالية بالمرجان فقط|High reef care only]]</span></label>
+      <button class="link" type="reset">[[مسح الفلاتر|Clear filters]]</button>
+    </div>
+  </form>
+  <p class="count" id="count" role="status"></p>
+  <div class="cards" id="cards" aria-busy="true"></div>
+  <nav class="pager" id="pager" aria-label="[[صفحات النتائج|Result pages]]"></nav>
+</section>

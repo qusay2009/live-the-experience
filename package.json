@@ -1,0 +1,41 @@
+{
+  "name": "live-the-experience",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LIVE THE EXPERIENCE: bilingual tourism experiences and booking platform for Aqaba",
+  "author": "Qusay Ashraf Al-Riyati <qusayalrytai@gmail.com>",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset && npm run setup:local",
+    "db:seed:build": "node scripts/build-seed.mjs",
+    "setup:local": "node scripts/setup-local.mjs",
+    "build": "node scripts/build.mjs",
+    "dev": "npm run build && wrangler pages dev dist --port 8788 --ip 127.0.0.1",
+    "gateway:new": "node scripts/new-gateway-secret.mjs",
+    "lint": "eslint .",
+    "test": "node --test --test-concurrency=4 \"tests/*.test.mjs\"",
+    "test:browser": "node tests/browser.e2e.mjs",
+    "deploy": "npm run build && wrangler pages deploy dist"
+  },
+  "dependencies": {
+    "@fontsource-variable/cairo": "^6.0.0",
+    "chart.js": "^4.6.4",
+    "leaflet": "^1.9.4"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "playwright": "^1.63.0",
+    "sharp": "^0.35.6",
+    "supabase": "^3.8.0",
+    "wrangler": "^4.177.0"
+  }
+}
