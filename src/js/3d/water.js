@@ -1,9 +1,12 @@
-import { BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, MeshStandardMaterial, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import { BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, Matrix4, Mesh, MeshStandardMaterial, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
 import { caustics, ripples } from './textures.js';
 
 // Shared by every material: one clock, one sun, one eye position.
-export const SUN = new Vector3(0.72, 0.5, 0.42).normalize();
-export const uniforms = { uTime: { value: 0 }, uEye: { value: new Vector3() }, uSun: { value: SUN }, uRipple: { value: null }, uCaustic: { value: null }, uCrust: { value: null }, uChop: { value: 1 }, uReef: { value: 1 } };
+export const SUN = new Vector3(-0.84, 0.38, 0.2).normalize();
+export const uniforms = { uTime: { value: 0 }, uEye: { value: new Vector3() }, uSun: { value: SUN }, uRipple: { value: null }, uCaustic: { value: null }, uCrust: { value: null }, uChop: { value: 1 }, uReef: { value: 1 }, uMirror: { value: null }, uMirrorAt: { value: new Matrix4() }, uMirrorOn: { value: 0 } };
+
+// Where the sand meets the sea, west of the quay. The shader draws surf along the same line.
+export const shoreZ = (x) => -160 + 4 * Math.sin(x * 0.03) + 1.6 * Math.sin(x * 0.11);
 
 // The same waves in JavaScript (boats and floats ride them) and in the shader (what you see).
 const WAVES = [[0.8, 0.6, 0.13, 17], [-0.45, 0.89, 0.08, 9.5], [0.96, -0.28, 0.045, 5.2], [0.2, -0.98, 0.03, 3.1]].map(([x, z, a, len]) => ({ x, z, a, k: 6.28318 / len, w: Math.sqrt(9.81 * (6.28318 / len)) }));
@@ -19,12 +22,12 @@ const SKY = /* glsl */`
   float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
   vec3 skyColor(vec3 d){
     float y=max(d.y,0.),s=max(dot(d,uSun),0.);
-    vec3 c=mix(vec3(.80,.82,.80),vec3(.30,.56,.78),smoothstep(0.,.26,y));
-    c=mix(c,vec3(.05,.21,.50),smoothstep(.16,.9,y));
+    vec3 c=mix(vec3(.62,.71,.78),vec3(.24,.47,.72),smoothstep(0.,.24,y));
+    c=mix(c,vec3(.045,.17,.44),smoothstep(.14,.85,y));
     return c+vec3(1.,.62,.30)*(pow(s,7.)*.32+pow(s,60.)*.5);
   }`;
 const WATER = /* glsl */`
-  const vec3 DEEP=vec3(.003,.055,.17), SHALLOW=vec3(.012,.36,.42);
+  const vec3 DEEP=vec3(.004,.070,.205), SHALLOW=vec3(.010,.35,.43);
   vec3 seaLight(float y){return mix(vec3(.008,.11,.20),vec3(.02,.36,.46),exp(y*.11));}
   // What the sea does to light on its way to the eye: red goes first, then green, and blue haze takes over.
   vec3 throughWater(vec3 c,vec3 w,vec3 eye){
@@ -32,7 +35,7 @@ const WATER = /* glsl */`
     if(eye.y<0.&&w.y<0.)path=d;
     else if(w.y<0.)path=d*w.y/(w.y-eye.y);
     else if(eye.y<0.)path=d*eye.y/(eye.y-w.y);
-    else return mix(c,vec3(.62,.72,.80),1.-exp(-d*.00012));
+    else return mix(c,vec3(.56,.66,.76),(1.-exp(-d*.00016))*.8);
     return c*exp(-path*vec3(.10,.030,.022))+(eye.y<0.?seaLight(eye.y*.7+(w.y-eye.y)/d*4.):seaLight(w.y*.35))*(1.-exp(-path*.040));
   }`;
 
@@ -55,6 +58,7 @@ export function wet(material, { swim = false, caustic = 1, crust = 0 } = {}) {
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${crust ? `vec3 kn=pow(abs(normalize(vUp)),vec3(4.));kn/=kn.x+kn.y+kn.z;vec3 kq=vW*${crust.toFixed(2)};
         vec3 kc=texture2D(uCrust,kq.zy).rgb*kn.x+texture2D(uCrust,kq.xz).rgb*kn.y+texture2D(uCrust,kq.xy).rgb*kn.z;
+        vec3 kf=texture2D(uCrust,kq.zy*4.7).rgb*kn.x+texture2D(uCrust,kq.xz*4.7).rgb*kn.y+texture2D(uCrust,kq.xy*4.7).rgb*kn.z,kg=texture2D(uCrust,kq.zy*17.+.3).rgb*kn.x+texture2D(uCrust,kq.xz*17.+.3).rgb*kn.y+texture2D(uCrust,kq.xy*17.+.3).rgb*kn.z;kc=${crust > 1 ? 'kc*(.45+kg*1.15)' : 'mix(kc,kf,.55)*(.25+kg*1.55)'};
         diffuseColor.rgb*=${crust > 1 ? 'vec3(dot(kc,vec3(.33)))*2.1' : 'kc*1.75'};` : ''}`)
       .replace('#include <opaque_fragment>', `
         if(vW.y<0.){
@@ -77,7 +81,7 @@ export function makeSky() {
         if(uEye.y<0.)c=seaLight(uEye.y*.7+d.y*4.);
         else{c=skyColor(d);
           if(d.y>.015){vec2 p=d.xz/(d.y+.12)*1.3+uTime*.004;float n=vnoise(p)*.5+vnoise(p*2.1+3.)*.27+vnoise(p*4.3)*.15+vnoise(p*9.)*.08;
-            float k=smoothstep(.60,.86,n)*smoothstep(.015,.16,d.y);c=mix(c,vec3(1.,.95,.88)*(1.05-.25*smoothstep(.6,.9,n)),k*.75);}
+            float k=smoothstep(.60,.86,n)*smoothstep(.015,.16,d.y);c=mix(c,vec3(1.,.95,.88)*(1.05-.25*smoothstep(.6,.9,n)),k*.6);}
           c+=vec3(1.,.86,.6)*smoothstep(.9994,.9998,dot(d,uSun))*9.;}
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
@@ -100,25 +104,32 @@ export function makeOcean(low) {
     vertexShader: `uniform float uTime;uniform float uChop;varying vec3 vW;varying vec2 vS;
       void main(){vec4 w=modelMatrix*vec4(position,1.);vec2 p=w.xz;vec3 h=vec3(0.);float q;${glWaves}
         float far=1./(1.+length(position.xz)*.006);h*=uChop*far;w.y+=h.y;vW=w.xyz;vS=h.xz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader: `uniform float uTime;uniform vec3 uEye;uniform vec3 uSun;uniform sampler2D uRipple;uniform float uReef;varying vec3 vW;varying vec2 vS;${SKY}${WATER}
+    fragmentShader: `uniform float uTime;uniform vec3 uEye;uniform vec3 uSun;uniform sampler2D uRipple;uniform float uReef;uniform sampler2D uMirror;uniform mat4 uMirrorAt;uniform float uMirrorOn;varying vec3 vW;varying vec2 vS;${SKY}${WATER}
       vec3 rip(vec2 p){return texture2D(uRipple,p).rgb*2.-1.;}
       void main(){
         vec3 toEye=uEye-vW;float d=length(toEye);vec3 V=toEye/d;vec2 p=vW.xz;
         vec3 a=rip(p*.071+vec2(uTime*.016,uTime*.011)),b=rip(p*.031-vec2(uTime*.009,-uTime*.006)),e=rip(p*.23+vec2(-uTime*.03,uTime*.027)),f=rip(p*.0041+uTime*.0011);
-        vec2 s=vS+(a.xy*.30+b.xy*.26)/(1.+d*.007)+e.xy*.15/(1.+d*.05)+rip(p*.71+vec2(uTime*.06,-uTime*.05)).xy*.16/(1.+d*.12)+f.xy*.10;
+        vec2 s=vS+(a.xy*.22+b.xy*.15)/(1.+d*.007)+e.xy*.15/(1.+d*.05)+rip(p*.71+vec2(uTime*.06,-uTime*.05)).xy*.20/(1.+d*.07)+rip(p*1.9-vec2(uTime*.13,uTime*.10)).xy*.10/(1.+d*.10)+f.xy*.10;
         vec3 N=normalize(vec3(-s.x,1.,-s.y)),c;float alpha=1.;
         if(uEye.y>vW.y){
           float shoal=uReef*(1.-smoothstep(14.,52.,length(p-vec2(0.,-8.))+f.z*10.));
           float F=.02+.98*pow(1.-max(dot(N,V),0.),5.);
           vec3 R=reflect(-V,N);R.y=abs(R.y)+.13;R=normalize(R);
           float up=max(dot(N,V),0.);
-          vec3 water=mix(DEEP,SHALLOW,shoal*.85+.10)+vec3(.0,.10,.10)*smoothstep(.0,.3,vW.y+b.z*.12)*(.3+shoal*.5);
-          float glint=pow(max(dot(R,uSun),0.),420.)*7.+pow(max(dot(R,uSun),0.),48.)*.35;
-          c=mix(water,skyColor(R)*.86,F*.9)+vec3(1.,.80,.52)*glint;
-          float foam=smoothstep(.42,.75,a.z+e.z*.7+vW.y*1.1)*.10/(1.+d*.012);c+=foam;
+          float sandZ=-160.+4.*sin(p.x*.03)+1.6*sin(p.x*.11),beach=(1.-smoothstep(-56.,-48.,p.x)),coast=(1.-smoothstep(-150.,-84.,p.y+f.z*14.))*smoothstep(700.,300.,abs(p.x));
+          vec3 water=mix(DEEP,SHALLOW,max(shoal*.85,coast*.62)+.08)+vec3(.0,.10,.10)*smoothstep(.0,.3,vW.y+b.z*.12)*(.3+shoal*.5);
+          // the sun's road: a broad sheen, a hard core, and sparks where a ripple happens to face the light
+          vec3 Rs=reflect(-V,normalize(vec3(-s.x*1.25,1.,-s.y*1.25)));float hit=max(dot(Rs,uSun),0.);vec3 z1=rip(p*1.7+vec2(uTime*.11,-uTime*.09)),z2=rip(p*.53-vec2(uTime*.05,uTime*.07));
+          float spark=pow(max(z1.z*.5+.5,0.)*max(z2.z*.5+.5,0.)*1.9,9.),glint=pow(hit,520.)*9.+pow(hit,60.)*(.42+spark*2.6)+pow(hit,9.)*(.05+spark*.55)*smoothstep(240.,20.,d);
+          vec3 sky=skyColor(R)*.80;
+          if(uMirrorOn>.5){vec4 m=uMirrorAt*vec4(vW.x,0.,vW.z,1.);vec2 uv=m.xy/m.w-s*vec2(.055,.16)*smoothstep(0.,14.,d);sky=mix(sky,texture2D(uMirror,clamp(uv,.002,.998)).rgb,.92);}
+          c=mix(water,sky,min(1.,F*1.05))+vec3(1.,.82,.55)*glint;
+          float foam=smoothstep(.42,.75,a.z+e.z*.7+vW.y*1.1)*.10/(1.+d*.012);
+          float surf=p.y-sandZ;foam+=beach*(smoothstep(5.,0.,surf+sin(uTime*.7+p.x*.05)*1.6+e.z*2.)*smoothstep(-1.2,.6,b.z+a.z*.8+.35)*.8);
+          float quay=smoothstep(-144.,-149.6,p.y)*(1.-beach);foam+=quay*smoothstep(.1,.8,a.z+e.z)*.28;c+=foam;
           alpha=mix(1.,mix(1.,.30,shoal),smoothstep(.15,.65,up)*(1.-smoothstep(16.,48.,d)));
           alpha=max(alpha,F);
-          c=mix(c,vec3(.45,.62,.74),(1.-exp(-d*.0009))*.45);
+          c=mix(c,vec3(.36,.52,.66),(1.-exp(-d*.0007))*.4);
         }else{
           float k=abs(dot(N,V)),win=smoothstep(.60,.74,k);
           vec3 T=normalize(vec3(-V.x*.8,abs(V.y),-V.z*.8));

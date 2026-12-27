@@ -3,12 +3,12 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
-import { emailOf, mailLink, PASSWORD, sql } from './helpers.mjs';
+import { emailOf, mailLink, PASSWORD, sql, totp } from './helpers.mjs';
 
 const BASE = 'http://localhost:8788', SHOTS = process.env.SHOTS;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 sql('delete from private.rate_limits'); // earlier runs share this machine's address
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }) // software 3D, so the simulations run without a graphics card;
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); // software 3D, so the simulations run without a graphics card
 const problems = [];
 let done = 0;
 const say = (x) => { done++; process.stdout.write(`ok ${done} ${x}\n`); };
@@ -45,27 +45,55 @@ try {
   await guest.goto(`${BASE}/en/experiences/coral-reef-dive`);
   const next = guest.getByRole('button', { name: 'Next month' });
   await guest.locator('.days').waitFor();
+  assert.equal(await guest.locator('#before .guide li').count(), 4, 'instructions are on the page before booking');
   if (await next.isEnabled()) await next.click();
   await guest.locator('.days button:enabled').nth(3).click();
   await guest.locator('.times button:enabled').first().click();
-  await guest.locator('#book').getByRole('button', { name: 'Continue' }).click();
-  await dialog(guest).getByRole('button', { name: 'Confirm and go to payment' }).click();
-  assert.equal(await guest.locator('dialog[open] [name=reef_pledge]').isVisible(), true, 'pledge is required before a sea booking');
+  await guest.locator('#book').getByRole('button', { name: 'Book now' }).click();
+  await guest.waitForURL('**/en/checkout?**');
+  await guest.getByRole('heading', { name: 'Enter your details' }).waitFor(); assert.equal(await guest.locator('.co-main .guide li').count(), 4, 'and again before paying'); await guest.shot('guest-details');
+  await guest.getByRole('button', { name: 'Next: payment' }).click();
+  await guest.locator('.field-error').waitFor();
+  assert.equal(await guest.getByRole('heading', { name: 'Enter your details' }).isVisible(), true, 'pledge is required before a sea booking');
   say('sea booking is refused without the reef promise');
   await guest.check('[name=reef_pledge]');
-  await dialog(guest).getByRole('button', { name: 'Confirm and go to payment' }).click();
-  await dialog(guest).getByRole('button', { name: /^Pay .* \(demo\)$/ }).waitFor(); await guest.shot('guest-payment');
-  await dialog(guest).getByRole('button', { name: /^Pay .* \(demo\)$/ }).click();
-  await dialog(guest).getByRole('img', { name: 'Ticket code' }).waitFor(); await guest.waitForTimeout(300); await guest.shot('guest-ticket');
-  const code = await dialog(guest).locator('.ticket-code b').innerText();
+  await guest.getByLabel('I am booking for someone else').check();
+  await guest.getByLabel('Lead guest’s name').fill('Sample Guest');
+  await guest.getByLabel('Phone number (optional)').fill('+962 7000 0000');
+  await guest.getByRole('button', { name: 'Next: payment' }).click();
+  await guest.getByRole('heading', { name: 'When would you like to pay?' }).waitFor();
+  await guest.goBack(); assert.equal(await guest.getByLabel('Lead guest’s name').inputValue(), 'Sample Guest', 'going back keeps what was typed');
+  await guest.getByRole('button', { name: 'Next: payment' }).click();
+  assert.equal(await guest.locator('.co-demo input').count(), 0, 'no card is asked for in demo mode'); await guest.shot('guest-payment');
+  await guest.getByRole('button', { name: /^Pay .* and book \(demo\)$/ }).click();
+  await guest.getByRole('heading', { name: 'Your booking is confirmed' }).waitFor(); await guest.getByRole('img', { name: 'Ticket code' }).waitFor(); await guest.shot('guest-ticket');
+  const code = await guest.locator('.ticket-code b').innerText();
   assert.match(code, /^LTE-[A-Z0-9]{10}$/);
-  const [ics] = await Promise.all([guest.waitForEvent('download'), dialog(guest).getByRole('button', { name: 'Add to calendar' }).click()]);
+  const [ics] = await Promise.all([guest.waitForEvent('download'), guest.getByRole('button', { name: 'Add to calendar' }).click()]);
   assert.equal(ics.suggestedFilename(), `${code}.ics`);
-  await dialog(guest).getByRole('link', { name: 'See my bookings' }).click();
+  await guest.reload(); await guest.getByText(code).waitFor(); // the confirmation page can be reopened
+  await guest.getByRole('link', { name: 'See my bookings' }).click();
   await guest.getByText('Paid (demo)', { exact: true }).waitFor();
   assert.equal(await guest.getByRole('button', { name: 'Pay now' }).count(), 0);
   await guest.getByRole('button', { name: 'Ticket', exact: true }).click(); await dialog(guest).getByText(code).waitFor(); await dialog(guest).getByRole('button', { name: 'Close' }).click();
   say('book, pay in demo mode, get a ticket and a calendar file'); await guest.shot('guest-bookings');
+  // A second booking, paid later
+  await guest.goto(`${BASE}/en/experiences/coral-reef-dive`); await guest.locator('.days').waitFor();
+  if (await next.isEnabled()) await next.click();
+  await guest.locator('.days button:enabled').nth(4).click(); await guest.locator('.times button:enabled').first().click();
+  await guest.locator('#book').getByRole('button', { name: 'Book now' }).click();
+  await guest.check('[name=reef_pledge]'); await guest.getByRole('button', { name: 'Next: payment' }).click();
+  await guest.getByRole('radio', { name: /Pay later/ }).check(); await guest.getByRole('button', { name: 'Book now, pay later' }).click();
+  await guest.getByText('Not paid yet').waitFor();
+  await guest.goto(`${BASE}/en/bookings`); await guest.getByRole('button', { name: 'Pay now' }).click();
+  await dialog(guest).getByRole('button', { name: /^Pay .* \(demo\)$/ }).click();
+  await guest.waitForFunction(() => document.querySelectorAll('.status.ok').length === 4);
+  say('book now, pay later from my bookings');
+  const visitor = await browser.newPage(); await visitor.goto(`${BASE}/en/checkout?e=coral-reef-dive&slot=00000000-0000-4000-8000-000000000000&n=1`);
+  await visitor.getByText('This time is no longer available').waitFor(); await visitor.close();
+  say('a time that has gone is explained, nothing is booked');
+  await guest.locator('.booking').last().getByRole('button', { name: 'Cancel' }).click(); await guest.getByRole('button', { name: 'Yes, cancel it' }).click();
+  await guest.waitForFunction(() => document.querySelectorAll('.booking').length === 1);
   await guest.locator('.booking').getByRole('button', { name: 'Cancel' }).click();
   await guest.getByRole('button', { name: 'Yes, cancel it' }).click();
   await guest.getByText('No upcoming bookings.').waitFor();
@@ -105,7 +133,8 @@ try {
 
   // Host adds an experience, photo and times, then sends it for review
   await host.reload(); await host.locator('.kpis').waitFor(); await host.waitForTimeout(400); await host.shot('host-overview');
-  await tab(host, 'My experiences');
+  const page = (name) => host.locator('nav.tabs').getByRole('link', { name, exact: true }).click();
+  await page('My experiences');
   await host.getByRole('button', { name: 'Add an experience' }).click();
   const title = `Browser test walk ${Date.now()}`;
   const values = { title_ar: 'جولة اختبار المتصفح', title_en: title, summary_ar: 'ملخص قصير للاختبار الآلي', summary_en: 'Short summary for the browser test', description_ar: 'وصف طويل بما يكفي لاختبار النموذج آلياً.', description_en: 'A description long enough for the automated form test.', location_ar: 'العقبة', location_en: 'Aqaba', price_jod: '12.50', duration_min: '90' };
@@ -135,6 +164,39 @@ try {
   await admin.locator('.item', { hasText: title }).getByRole('button', { name: 'Publish' }).click();
   await admin.locator('.item', { hasText: title }).getByText('Live').waitFor();
   say('administrator publishes it');
+  // A guest books it, and the host sees who is coming
+  await guest.goto(`${BASE}/en/experiences?q=${encodeURIComponent(title)}`); await guest.locator('.card h3 a', { hasText: title }).click();
+  await guest.locator('.days button:enabled').last().click(); await guest.locator('.times button:enabled').first().click();
+  await guest.locator('#book').getByRole('button', { name: 'Book now' }).click();
+  await guest.getByLabel('Phone number (optional)').fill('+962 3 222 2222'); await guest.getByLabel('Write to the host (optional)').fill('One of us uses a wheelchair');
+  if (await guest.locator('[name=reef_pledge]').count()) await guest.check('[name=reef_pledge]');
+  await guest.getByRole('button', { name: /^Next/ }).click(); await guest.locator('.btn-pay').click(); await guest.locator('.ticket').waitFor();
+  const ticket = await guest.locator('.ticket-code b').innerText();
+  await host.goto(`${BASE}/en/provider`); await host.locator('.guest', { hasText: 'Guest' }).first().waitFor(); await host.shot('host-today');
+  await page('Bookings'); await host.locator('.guest').first().waitFor();
+  assert.equal(await host.getByText('222 2222').count(), 0, 'no phone numbers in the list'); await host.shot('host-bookings');
+  await host.goto(`${BASE}/en/provider?ref=${ticket}`); // what scanning the ticket opens
+  await host.getByText('+962 3 222 2222').waitFor(); await host.getByText('One of us uses a wheelchair').waitFor(); await host.shot('host-guest');
+  await host.getByRole('link', { name: 'Everyone coming at this time' }).click(); await host.locator('.guest', { hasText: ticket }).waitFor(); await host.shot('host-departure');
+  await page('Calendar'); await host.locator('.departure').first().waitFor(); await host.shot('host-calendar');
+  await page('Earnings'); await host.locator('canvas').first().waitFor();
+  say('host sees who booked, from the list, the ticket, the guest list and the calendar');
+  await page('Security'); await host.getByRole('button', { name: 'Turn on' }).click();
+  await dialog(host).locator('[name=password]').fill(PASSWORD); await dialog(host).getByRole('button', { name: 'Next' }).click();
+  await dialog(host).getByRole('img', { name: 'Two-step setup code' }).waitFor(); await dialog(host).getByText('I can’t scan it').click();
+  const secret = (await dialog(host).locator('code').innerText()).replaceAll(' ', '');
+  await dialog(host).locator('[name=code]').fill(totp(secret)); await dialog(host).getByRole('button', { name: 'Turn on' }).click();
+  await host.getByText('Nobody can open your pages').waitFor(); await host.shot('host-security');
+  await host.context().clearCookies(); await host.goto(`${BASE}/en/login?next=%2Fen%2Fprovider`);
+  await host.fill('[name=email]', host.email); await host.fill('[name=password]', PASSWORD); await host.locator('#auth-form [type=submit]').click();
+  await host.getByRole('heading', { name: 'One last step' }).waitFor(); assert.equal(await host.locator('.guest').count(), 0); await host.shot('host-code');
+  await host.locator('[name=code]').fill(totp(secret, 1)); await host.getByRole('button', { name: 'Continue' }).click();
+  await host.locator('.guest').first().waitFor();
+  say('two-step verification: password alone shows no guests, the code does');
+  await host.clock.install(); await host.goto(`${BASE}/en/provider`); await host.locator('.guest').first().waitFor();
+  await host.clock.fastForward('31:00'); await host.waitForURL(/\/login\?.*idle=1/);
+  await host.goto(`${BASE}/en/provider`); await host.waitForURL(/\/login/);
+  say('an idle host is signed out after 30 minutes');
   for (const s of ['Bookings', 'Users', 'Reviews', 'Reef reports', 'Content reports', 'Messages', 'Initiatives', 'Settings', 'Audit log']) {
     await tab(admin, s); await admin.locator('main .skeleton').waitFor({ state: 'detached' });
     assert.equal(await admin.locator('main .failed').count(), 0, s);
@@ -150,7 +212,11 @@ try {
   say('send a reef report');
 
   // The simulations, with the clock moved by hand
-  const play = async (name) => { await guest.goto(`${BASE}/en/live?frame&try=${name}`); await guest.waitForFunction(() => window.lteSim, null, { timeout: 40000 }); await guest.evaluate(() => { const w = window.lteWorld; w.stop(); w.start = () => {}; w.renderer.render = () => {}; }); };
+  const play = async (name) => {
+    await guest.goto(`${BASE}/en/live?frame&try=${name}`); await guest.waitForFunction(() => window.lteSim, null, { timeout: 60000 });
+    await guest.evaluate(() => { const w = window.lteWorld; w.stop(); w.start = () => {}; w.renderer.render = () => {}; window.steps = (n) => { for (let i = 0; i < n; i++) w.step(0.05); }; });
+    assert.equal(await guest.locator('.hud-sheet .guide li').count(), 3, 'instructions come first'); await guest.getByRole('button', { name: 'Got it, start' }).click();
+  };
   await play('fishing');
   const caught = await guest.evaluate(async () => {
     const until = (state, max = 600) => { for (let i = 0; i < max && window.lteSim.debug.state !== state; i++) window.lteWorld.step(0.05); if (window.lteSim.debug.state !== state) throw new Error(`stuck in ${window.lteSim.debug.state}, wanted ${state}`); };
@@ -161,10 +227,18 @@ try {
   await guest.locator('.offer a.btn-coral').waitFor();
   assert.match(await guest.locator('.offer a.btn-coral').getAttribute('href'), /fishing-with-locals\?book=1#book$/);
   await play('dive');
-  await guest.evaluate(() => { for (const k of ['butterfly', 'clown', 'goldie', 'puffer', 'turtle']) { window.lteSim.debug.aim(k); window.lteWorld.step(0.02); window.lteSim.press(); } });
+  await guest.evaluate(() => { window.lteSim.debug.touch(); window.steps(90); });
+  await guest.locator('.hud-sheet h2', { hasText: 'You touched the coral' }).waitFor(); await guest.getByRole('button', { name: 'I will back off and only look' }).click();
+  await guest.evaluate(() => { for (const k of ['butterfly', 'clown', 'goldie', 'puffer', 'turtle']) { window.lteSim.debug.aim(k); window.steps(1); window.lteSim.press(); } });
   assert.equal(await guest.locator('.hud-count').innerText(), '5 of 5');
+  await guest.locator('.hud-sheet p', { hasText: 'Your coral care: 75%' }).waitFor({ timeout: 15000 });
+  say('touching the coral in the dive shows what a touch does, and counts');
   await play('cruise');
-  await guest.evaluate(() => { window.lteSim.debug.collect(); for (let i = 0; i < 20; i++) window.lteWorld.step(0.05); window.lteSim.press(); });
+  await guest.evaluate(() => { const d = window.lteSim.debug; d.put('litter'); window.steps(4); d.put('buoy'); window.steps(4); window.lteSim.press(); window.steps(150); });
+  await guest.locator('.hud-sheet .btn-coral').click();
+  await guest.evaluate(() => { window.lteSim.debug.put('pole'); window.steps(120); });
+  await guest.locator('.hud-sheet h2', { hasText: 'flagpole' }).waitFor(); await guest.locator('.hud-sheet .btn-coral').click();
+  await guest.evaluate(() => { window.steps(4); window.lteSim.debug.put('berth'); window.steps(6); window.lteSim.press(); window.steps(120); });
   await guest.locator('.offer').waitFor({ timeout: 15000 });
   say('play the fishing, diving and boat simulations, each ends with a booking offer');
 

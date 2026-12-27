@@ -2,11 +2,11 @@ import qrcode from 'qrcode-generator';
 import { fmtDate, fmtTime, h, icon, link, people, pick, t, toast } from './core.js';
 
 const svg = (tag, attrs) => { const el = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, x] of Object.entries(attrs)) el.setAttribute(k, x); return el; };
-function qr(text) {
+export function qr(text, label = t('رمز التذكرة', 'Ticket code')) {
   const q = qrcode(0, 'M'); q.addData(text); q.make();
   const n = q.getModuleCount(); let d = '';
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + 2} ${y + 2}h1v1h-1z`;
-  const box = svg('svg', { viewBox: `0 0 ${n + 4} ${n + 4}`, role: 'img', 'aria-label': t('رمز التذكرة', 'Ticket code'), 'shape-rendering': 'crispEdges' });
+  const box = svg('svg', { viewBox: `0 0 ${n + 4} ${n + 4}`, role: 'img', 'aria-label': label, 'shape-rendering': 'crispEdges' });
   box.append(svg('rect', { width: n + 4, height: n + 4, fill: '#fff' }), svg('path', { d, fill: '#03202e' }));
   return box;
 }
@@ -32,16 +32,14 @@ export function ticket(b, e, paid) {
       e.lat && h('a', { class: 'btn btn-small btn-line', target: '_blank', rel: 'noopener', href: `https://www.openstreetmap.org/?mlat=${e.lat}&mlon=${e.lng}#map=15/${e.lat}/${e.lng}` }, icon('pin'), t('المنطقة على الخريطة', 'Area on the map'))));
 }
 
-// Pay now or later. Resolves true when paid. No card details are asked for: demo mode records the amount, nothing is charged.
-export function payStep(amount, { onPay, onLater }) {
+// Paying later, from “My bookings”. No card details are asked for: demo mode records the amount, nothing is charged.
+export function payStep(amount, { onPay }) {
   const pay = h('button', { class: 'btn btn-coral btn-wide', type: 'button' }, t(`ادفع ${amount} (تجريبي)`, `Pay ${amount} (demo)`));
   pay.addEventListener('click', () => onPay(pay));
   return h('div', { class: 'pay' }, h('div', { class: 'pay-card', 'aria-hidden': 'true' }, h('span', { class: 'demo' }, 'Demo'), h('b', { dir: 'ltr' }, '•••• •••• •••• DEMO'), h('span', null, amount)),
     h('p', null, t('هذه خطوة الدفع كما ستظهر للزائر. وضع تجريبي: لا نطلب بطاقة ولا يُخصم أي مبلغ.', 'This is the payment step as guests will see it. Demo mode: no card is asked for and nothing is charged.')), pay,
-    onLater && h('button', { class: 'btn btn-line btn-wide', type: 'button', onclick: onLater }, t('احجز الآن وادفع لاحقاً', 'Reserve now, pay later')),
     h('p', { class: 'note' }, t('بعد ربط بوابة دفع مرخصة ينتقل الزائر من هنا إلى صفحتها الآمنة.', 'Once a licensed gateway is connected, guests continue from here to its secure page.')));
 }
-export const steps = (at) => h('ol', { class: 'steps' }, [t('بياناتك', 'Details'), t('الدفع', 'Payment'), t('التذكرة', 'Ticket')].map((x, i) => h('li', { class: i < at ? 'past' : '', 'aria-current': i === at ? 'step' : null }, x)));
 
 // Remember the last few listings on this device only.
 const KEY = 'recent';

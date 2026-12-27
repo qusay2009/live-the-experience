@@ -23,7 +23,7 @@ export function clientNetwork(request) {
 const LIMITS = {
   login: [30, 300], 'login-pair': [6, 60], register: [8, 3600], 'register-email': [3, 3600], forgot: [10, 3600], 'forgot-email': [3, 900],
   verify: [20, 900], search: [120, 60], read: [240, 60], write: [60, 60], booking: [20, 600], review: [10, 600], upload: [30, 600],
-  contact: [5, 3600], report: [10, 3600], telemetry: [20, 60],
+  mfa: [6, 300], contact: [5, 3600], report: [10, 3600], telemetry: [20, 60],
 };
 
 export async function limit(ctx, bucket, subject) {

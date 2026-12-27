@@ -1,10 +1,11 @@
 import { $, api, act, confirmBox, failed, fmtDate, h, icon, link, onForm, pick, requireUser, signOut, t, toast, upload } from '../lib/core.js';
 import { stars } from '../lib/cards.js';
+import { securityCard } from '../lib/secure.js';
 import { passwordField, passwordsMatch } from './auth.js';
 
 const REVIEW = { pending: t('قيد المراجعة', 'Being checked'), approved: t('منشور', 'Published'), rejected: t('لم يُنشر', 'Not published') };
 export default async function profile() {
-  const { user } = await requireUser(), app = $('#app');
+  const session = await requireUser(), { user } = session, app = $('#app');
   app.removeAttribute('aria-busy');
   const file = h('input', { type: 'file', accept: 'image/*' });
   file.addEventListener('change', async () => { if (!file.files[0]) return; await act(file, () => upload('avatar', file.files[0]), t('حُفظت صورتك', 'Photo saved')); location.reload(); });
@@ -21,7 +22,7 @@ export default async function profile() {
   app.replaceChildren(h('div', { class: 'stack' },
     h('div', { class: 'profile-head' }, user.avatar_path ? h('img', { class: 'avatar', src: `/api/media/avatars/${user.avatar_path}`, alt: '' }) : h('span', { class: 'avatar' }, user.full_name[0]), h('div', null, h('h2', null, user.full_name), h('p', { class: 'muted' }, t(`عضو منذ ${fmtDate(user.created_at, { month: 'long', year: 'numeric' })}`, `Member since ${fmtDate(user.created_at, { month: 'long', year: 'numeric' })}`)), h('div', { class: 'row' }, h('label', { class: 'file' }, icon('camera'), t('تغيير الصورة', 'Change photo'), file), user.avatar_path && h('button', { class: 'link', type: 'button', onclick: (e) => act(e.currentTarget, async () => { await api('/me/avatar', { method: 'DELETE' }); location.reload(); }) }, t('إزالة الصورة', 'Remove photo'))))),
     h('div', { class: 'actions' }, h('a', { class: 'btn btn-line', href: link('/bookings') }, t('حجوزاتي', 'My bookings')), h('a', { class: 'btn btn-line', href: link('/favorites') }, t('المفضلة', 'Favourites')), h('button', { class: 'btn btn-line', type: 'button', onclick: signOut }, t('تسجيل الخروج', 'Sign out'))),
-    h('div', { class: 'two' }, nameForm, pw), reviews));
+    h('div', { class: 'two' }, nameForm, pw), session.mfa === 'needed' ? null : securityCard(session), reviews));
   const load = async () => {
     try {
       const rows = await api('/reviews');

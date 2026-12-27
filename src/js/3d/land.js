@@ -1,5 +1,6 @@
-import { BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry, ShaderMaterial, SRGBColorSpace, TextureLoader } from 'three';
-import { SKY_AND_WATER, solid, uniforms, wet } from './water.js';
+import { BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry, ShaderMaterial, SRGBColorSpace, TextureLoader } from 'three';
+import { makeShore, POLE } from './shore.js';
+import { SKY_AND_WATER, uniforms, wet } from './water.js';
 import { noise, paint } from './textures.js';
 
 const ridge = (x, seed) => { let s = 0, a = 0.5, f = 1; for (let i = 0; i < 6; i++) { s += a * (1 - Math.abs(noise(x * f + seed, i * 7.3))); a *= 0.52; f *= 2.1; } return s; };
@@ -8,8 +9,7 @@ const RAD = Math.PI / 180, TURN = 57 * RAD; // how wide the photo stands in fron
 const fold = (x, a, b) => { const w = b - a, m = (((x - a) % (2 * w)) + 2 * w) % (2 * w); return a + (m < w ? m : 2 * w - m); };
 const photoAt = (x) => (x < 0.207 ? fold(x, 0.207, 0.58) : x > 1 ? fold(x, 0.735, 1) : x);
 
-// Mountains and town are a real photograph of Aqaba taken from the sea, stood up in a wide curve and cut along a ridge line.
-// A second, hazier copy of the bare rock rings the whole gulf behind it.
+// Hazy mountains ring the whole gulf. Their rock comes from a real photograph of Aqaba taken from the sea. The shore itself is in shore.js.
 export async function makeLand(low) {
   const land = new Group(), photo = await new TextureLoader().loadAsync(`/3d/aqaba${low ? '-s' : ''}.webp`);
   photo.colorSpace = SRGBColorSpace; photo.anisotropy = 8;
@@ -31,14 +31,14 @@ export async function makeLand(low) {
         }` }));
     m.frustumCulled = false; m.renderOrder = base; land.add(m);
   };
-  strip(-Math.PI, Math.PI, 1500, 360, 40, -9, 0.55, false);
-  strip(-112 * RAD, 96 * RAD, 640, 330, 9, -8, 0.05, true);
+  strip(-Math.PI, Math.PI, 3900, 520, 40, -9, 0.62, false);
+  land.add(makeShore(low, photo));
 
-  // The flag of the Great Arab Revolt flies over the shore on a very tall pole.
-  const cloth = paint(256, 128, (x) => { ['#111', '#0a7a3d', '#fff'].forEach((f, i) => { x.fillStyle = f; x.fillRect(0, i * 42.7, 256, 43); }); x.fillStyle = '#ce1126'; x.beginPath(); x.moveTo(0, 0); x.lineTo(104, 64); x.lineTo(0, 128); x.fill(); });
-  const flag = new Mesh(new PlaneGeometry(54, 27, 16, 4), wet(new MeshStandardMaterial({ map: cloth, side: DoubleSide, roughness: 0.7 }))), pole = new Mesh(new CylinderGeometry(0.8, 1.5, 132, 8), solid('#f4f1ea')), mast = new Group();
-  flag.geometry.translate(27, 0, 0); flag.position.y = 116; pole.position.y = 64; mast.add(pole, flag); mast.position.set(-185, 0, -575); land.add(mast);
-  const rest = flag.geometry.attributes.position.array.slice();
-  land.userData.tick = (t) => { const p = flag.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = rest[i * 3]; p.setZ(i, Math.sin(x * 0.2 - t * 3.4) * x * 0.07); p.setY(i, rest[i * 3 + 1] - x * 0.06 + Math.sin(x * 0.13 - t * 2.6) * x * 0.02); } p.needsUpdate = true; };
+  // The flag of the Great Arab Revolt: 60 by 30 metres, on a pole of 130 metres.
+  const cloth = paint(512, 256, (x) => { ['#141414', '#0a7a3d', '#f7f5ee'].forEach((f, i) => { x.fillStyle = f; x.fillRect(0, i * 85.4, 512, 86); }); x.fillStyle = '#c8102e'; x.beginPath(); x.moveTo(0, 0); x.lineTo(208, 128); x.lineTo(0, 256); x.fill(); x.strokeStyle = 'rgba(0,0,0,.10)'; for (let i = 0; i < 512; i += 32) x.strokeRect(i, -1, 0.5, 260); });
+  const flag = new Mesh(new PlaneGeometry(60, 30, 36, 10), wet(new MeshStandardMaterial({ map: cloth, side: DoubleSide, roughness: 0.75, envMapIntensity: 0.3 })));
+  flag.geometry.translate(30.6, 0, 0); flag.position.set(POLE.x, 115, POLE.z); flag.rotation.y = 0.25; flag.name = 'flag'; land.add(flag);
+  let n = 0; const rest = flag.geometry.attributes.position.array.slice();
+  land.userData.tick = (t) => { const p = flag.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = rest[i * 3], y = rest[i * 3 + 1], k = x / 60; p.setZ(i, Math.sin(x * 0.17 - t * 1.9 + y * 0.03) * k * 4.6 + Math.sin(x * 0.38 - t * 3.1 - y * 0.08) * k * 1.3); p.setY(i, y - k * k * 7 + Math.sin(x * 0.12 - t * 1.6) * k * 1.6); } p.needsUpdate = true; if ((n = (n + 1) % 4) === 0) flag.geometry.computeVertexNormals(); };
   return land;
 }

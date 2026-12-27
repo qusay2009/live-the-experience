@@ -1,5 +1,6 @@
-import { $, $$, act, api, ApiError, clearErrors, duration, failed, fmtDate, fmtTime, getSession, h, icon, isoDay, jod, lang, link, loginUrl, modal, onForm, people, pick, price, store, t, toast } from '../lib/core.js';
-import { payStep, remember, share, steps, ticket } from '../lib/ticket.js';
+import { $, $$, api, ApiError, duration, failed, fmtDate, fmtTime, getSession, h, icon, isoDay, jod, lang, link, loginUrl, modal, onForm, pick, price, store, t, toast } from '../lib/core.js';
+import { remember, share } from '../lib/ticket.js';
+import { guideBox } from '../lib/guide.js';
 import { card, care, demo, favButton, picture, PRACTICES, rating, stars } from '../lib/cards.js';
 
 /* global __MAP_CSS__ */
@@ -25,6 +26,7 @@ export default async function experience({ config }) {
 
 const list = (items) => h('ul', { class: 'ticks' }, items.map((x) => h('li', null, icon('check'), h('span', null, x))));
 const block = (title, ...body) => h('section', null, h('h2', null, title), body);
+const more = (title, ...body) => h('details', { class: 'fold' }, h('summary', null, title), h('div', null, body));
 
 function view(e) {
   const title = pick(e, 'title'), images = e.images.length ? e.images : [{ asset_key: e.activity }];
@@ -38,19 +40,23 @@ function view(e) {
 
   return h('div', { class: 'wrap' }, h('div', { class: 'gallery' }, main, thumbs), h('div', { class: 'exp-grid' },
     h('div', { class: 'exp-main' },
-      h('header', { class: 'exp-head' }, h('a', { href: link(`/category/${e.category.slug}`) }, pick(e.category, 'name')), h('h1', null, title), h('p', { class: 'lead' }, pick(e, 'summary')), h('div', { class: 'meta' }, rating(e), h('span', null, icon('pin'), pick(e, 'location')), h('button', { class: 'link share', type: 'button', onclick: () => share(title, location.origin + location.pathname) }, icon('share'), t('شارك', 'Share'))),
+      h('header', { class: 'exp-head' }, h('a', { href: link(`/category/${e.category.slug}`) }, pick(e.category, 'name')), h('h1', null, title), h('div', { class: 'meta' }, rating(e), h('span', null, icon('pin'), pick(e, 'location')), h('button', { class: 'link share', type: 'button', onclick: () => share(title, location.origin + location.pathname) }, icon('share'), t('شارك', 'Share'))),
         TRY[e.activity] && h('a', { class: 'try-it', href: link(`/live?try=${TRY[e.activity]}`) }, icon('eye'), h('span', null, h('b', null, t('عيشها افتراضياً أولاً', 'Live it virtually first')), t('محاكاة ثلاثية الأبعاد تلعبها من هنا', 'A 3D simulation you can play right here')))),
       e.is_demo && h('p', { class: 'note' }, t('هذه تجربة نموذجية: المزوّد والسعر والمواعيد والتقييمات أمثلة لعرض المنصة. الصورة من العقبة وليست لهذا المزوّد.', 'This is a sample listing. The host, price, times and reviews are examples. Photos show Aqaba, not this host.')),
       h('dl', { class: 'facts-list' }, [
         [t('المدة', 'Duration'), duration(e.duration_min)], [t('المجموعة', 'Group'), t(`من ${e.min_people} إلى ${e.max_people}`, `${e.min_people} to ${e.max_people}`)], [t('العمر', 'Age'), e.min_age ? t(`${e.min_age} سنة فأكثر`, `${e.min_age} and over`) : t('كل الأعمار', 'All ages')],
-        [t('شهادة غوص', 'Diving certificate'), e.needs_certificate ? t('مطلوبة', 'Required') : t('غير مطلوبة', 'Not needed')], [t('مزوّد الخدمة', 'Host'), e.provider.business_name]].map(([k, x]) => h('div', null, h('dt', null, k), h('dd', null, x)))),
-      block(t('عن التجربة', 'About this experience'), h('div', { class: 'exp-desc' }, pick(e, 'description').split(/\n+/).map((p) => h('p', null, p)))),
-      (own('includes').length > 0 || own('bring').length > 0) && h('div', { class: 'grid-2 packs' }, own('includes').length > 0 && block(t('السعر يشمل', 'What’s included'), list(own('includes'))), own('bring').length > 0 && block(t('أحضر معك', 'What to bring'), list(own('bring')))),
-      e.is_marine && h('section', { class: 'reef-box' }, h('h2', null, t('كيف تحمي هذه التجربة المرجان؟', 'How does this experience protect the reef?')), h('p', { class: 'score' }, t(`${e.reef_score} من 8 التزامات`, `${e.reef_score} of 8 commitments`)),
-        h('ul', { class: 'ticks' }, Object.entries(PRACTICES).map(([k, p]) => { const on = e.reef_practices.includes(k); return h('li', { class: on ? '' : 'off' }, icon(on ? 'check' : 'close'), h('span', null, t(p[0], p[1]), !on && h('span', { class: 'sr' }, t(' (غير ملتزم)', ' (not committed)')))); }))),
-      own('safety').length > 0 && block(t('السلامة', 'Safety'), list(own('safety'))),
-      own('terms').length > 0 && block(t('شروط المشاركة', 'Conditions'), list(own('terms'))),
-      e.lat && block(t('الموقع', 'Location'), h('div', { class: 'map', id: 'map' }, h('button', { class: 'btn', type: 'button', onclick: (ev) => showMap(ev.currentTarget.parentElement, e) }, icon('pin'), t('عرض الخريطة', 'Show map'))), h('p', { class: 'note' }, t('موقع تقريبي للمنطقة. نقطة اللقاء الدقيقة يؤكدها المزوّد.', 'Approximate area. The host confirms the exact meeting point.'))),
+        [t('شهادة غوص', 'Diving certificate'), e.needs_certificate ? t('مطلوبة', 'Required') : t('غير مطلوبة', 'Not needed')]].map(([k, x]) => h('div', null, h('dt', null, k), h('dd', null, x)))),
+      h('div', { class: 'three' },
+        block(t('شو التجربة؟', 'What is it?'), h('p', null, pick(e, 'summary'))),
+        block(t('على شو بتدفع؟', 'What do you pay for?'), h('p', { class: 'three-price' }, h('b', null, price(e.price_jod).main), Number(e.price_jod) > 0 && t(' للشخص، ويشمل:', ' per person, including:')), own('includes').length > 0 && list(own('includes'))),
+        block(t('مين بقدمها؟', 'Who runs it?'), h('p', null, h('b', null, e.provider.business_name), ' ', e.provider.is_demo && demo()), h('p', { class: 'muted' }, pick(e, 'location')), e.is_marine && h('p', { class: 'muted' }, t(`يلتزم بـ ${e.reef_score} من 8 خطوات لحماية المرجان`, `Keeps ${e.reef_score} of 8 coral protection steps`)))),
+      guideBox(e),
+      h('div', { class: 'folds' },
+        more(t('ماذا ستفعل بالتفصيل', 'What you will do'), pick(e, 'description').split(/\n+/).map((p) => h('p', null, p))),
+        own('bring').length > 0 && more(t('أحضر معك', 'What to bring'), list(own('bring'))),
+        own('safety').length + own('terms').length > 0 && more(t('السلامة والشروط', 'Safety and conditions'), list([...own('safety'), ...own('terms')])),
+        e.is_marine && more(t('التزامات المزوّد لحماية المرجان', 'The host’s coral commitments'), h('ul', { class: 'ticks' }, Object.entries(PRACTICES).map(([k, p]) => { const on = e.reef_practices.includes(k); return h('li', { class: on ? '' : 'off' }, icon(on ? 'check' : 'close'), h('span', null, t(p[0], p[1]), !on && h('span', { class: 'sr' }, t(' (غير ملتزم)', ' (not committed)')))); }))),
+        e.lat && more(t('الموقع على الخريطة', 'Location on the map'), h('div', { class: 'map', id: 'map' }, h('button', { class: 'btn', type: 'button', onclick: (ev) => showMap(ev.currentTarget.parentElement, e) }, icon('pin'), t('عرض الخريطة', 'Show map'))), h('p', { class: 'note' }, t('موقع تقريبي للمنطقة. نقطة اللقاء الدقيقة يؤكدها المزوّد.', 'Approximate area. The host confirms the exact meeting point.')))),
       h('section', { id: 'reviews' }, h('h2', null, t('التقييمات', 'Reviews')), h('div', { id: 'review-list' })),
       h('p', null, h('button', { class: 'link', type: 'button', onclick: () => reportContent(e.id) }, t('الإبلاغ عن هذه التجربة', 'Report this listing')))),
     h('aside', { class: 'book panel', id: 'book', 'aria-label': t('الحجز', 'Booking') })),
@@ -115,7 +121,7 @@ async function booking(e) {
   if (!slots.length) { box.replaceChildren(head, h('p', null, t('لا مواعيد مفتوحة حالياً. أضف التجربة إلى المفضلة وعد لاحقاً.', 'No open times right now. Save it to your favourites and check back.'))); return; }
 
   const byDay = Map.groupBy ? Map.groupBy(slots, (s) => isoDay(s.starts_at)) : slots.reduce((m, s) => m.set(isoDay(s.starts_at), [...(m.get(isoDay(s.starts_at)) ?? []), s]), new Map());
-  const st = { month: [...byDay.keys()][0].slice(0, 7), day: null, slot: null, n: e.min_people, key: crypto.randomUUID() };
+  const st = { month: [...byDay.keys()][0].slice(0, 7), day: null, slot: null, n: e.min_people };
   const cal = h('div'), times = h('div', { class: 'times' }), out = h('output', { 'aria-live': 'polite' }), total = h('b'), go = h('button', { class: 'btn btn-coral btn-wide', type: 'button' });
   const step = (d) => { const max = Math.min(e.max_people, st.slot?.seats_left ?? e.max_people); st.n = Math.min(Math.max(st.n + d, e.min_people), Math.max(max, e.min_people)); draw(); };
   const stepper = h('div', { class: 'stepper' }, h('button', { type: 'button', 'aria-label': t('أقل', 'Fewer'), onclick: () => step(-1) }, '−'), out, h('button', { type: 'button', 'aria-label': t('أكثر', 'More'), onclick: () => step(1) }, '+'));
@@ -137,45 +143,10 @@ async function booking(e) {
     out.textContent = st.n;
     total.textContent = Number(e.price_jod) ? jod(e.price_jod * st.n) : t('مجاني', 'Free');
     go.disabled = !st.slot;
-    go.textContent = !st.day ? t('اختر يوماً', 'Choose a day') : !st.slot ? t('اختر وقتاً', 'Choose a time') : t('متابعة الحجز', 'Continue');
+    go.textContent = !st.day ? t('اختر يوماً', 'Choose a day') : !st.slot ? t('اختر وقتاً', 'Choose a time') : t('احجز الآن', 'Book now');
   }
-  go.addEventListener('click', async () => {
-    const s = await getSession();
-    if (!s.user) { location.href = loginUrl(); return; }
-    checkout(e, st, s, () => booking(e));
-  });
+  go.addEventListener('click', () => { location.href = `${link('/checkout')}?e=${e.slug}&slot=${st.slot.id}&n=${st.n}`; });
   box.replaceChildren(head, cal, times, h('div', { class: 'row' }, h('span', null, t('عدد الأشخاص', 'People')), stepper), h('div', { class: 'total' }, h('span', null, t('المجموع', 'Total')), total), go, h('ul', { class: 'promises' }, [settings.cancel_window_hours !== undefined && t(`إلغاء مجاني حتى ${settings.cancel_window_hours} ساعة قبل الموعد`, `Free cancellation up to ${settings.cancel_window_hours} hours before`), Number(e.price_jod) > 0 && t('احجز الآن وادفع لاحقاً إن أحببت', 'Reserve now and pay later if you like'), e.instant_confirm ? t('تأكيد فوري وتذكرة على هاتفك', 'Instant confirmation and a ticket on your phone') : t('يؤكد المزوّد طلبك ثم تصلك التذكرة', 'The host confirms, then your ticket is ready')].filter(Boolean).map((x) => h('li', null, icon('check'), x))));
   calendar(); draw();
   if (new URLSearchParams(location.search).has('book') || location.hash === '#book') box.scrollIntoView({ block: 'center' });
-}
-
-function checkout(e, st, s, refresh) {
-  const sum = Math.round(e.price_jod * st.n * 100) / 100;
-  const form = h('form', { class: 'form', novalidate: true }, sum > 0 && steps(0),
-    h('dl', { class: 'facts-list' }, [[t('التجربة', 'Experience'), pick(e, 'title')], [t('الموعد', 'When'), `${fmtDate(st.slot.starts_at)}${t('، ', ', ')}${fmtTime(st.slot.starts_at)}`], [t('الأشخاص', 'People'), people(st.n)], [t('المجموع', 'Total'), sum ? jod(sum) : t('مجاني', 'Free')]].map(([k, x]) => h('div', null, h('dt', null, k), h('dd', null, x)))),
-    h('label', null, t('رقم هاتف للتواصل (اختياري)', 'Contact phone (optional)'), h('input', { name: 'phone', type: 'tel', dir: 'ltr', autocomplete: 'tel', maxlength: 20, pattern: '\\+?[0-9 \\(\\)\\-]{7,20}' })),
-    h('label', null, t('ملاحظات للمزوّد (اختياري)', 'Notes for the host (optional)'), h('textarea', { name: 'notes', rows: 2, maxlength: 500 })),
-    e.is_marine && h('label', { class: 'check reef-box' }, h('input', { type: 'checkbox', name: 'reef_pledge', required: true }), h('span', null, t('ميثاق المرجان: لن ألمس المرجان أو أقف عليه، ولن أجمع كائناً أو أطعم سمكة أو أترك مخلفات.', 'My reef promise: I will not touch or stand on coral, collect anything, feed fish or leave litter.'))),
-    h('p', { class: 'form-error', role: 'alert' }), h('button', { class: 'btn btn-coral btn-wide', type: 'submit' }, sum && settings.payment_mode === 'demo' ? t('تأكيد ومتابعة إلى الدفع', 'Confirm and go to payment') : t('تأكيد الحجز', 'Confirm booking')));
-  const d = modal(t('راجع حجزك', 'Review your booking'), form);
-  onForm(form, async (x) => {
-    let b;
-    try {
-      b = await api('/bookings', { method: 'POST', body: { slot_id: st.slot.id, participants: st.n, expected_total: sum, key: st.key, notes: x.notes, phone: x.phone, reef_pledge: x.reef_pledge === 'on' } });
-    } catch (err) { if (err.status === 409) refresh(); throw err; }
-    clearErrors(form);
-    st.key = crypto.randomUUID();
-    refresh();
-    const slot = { ...b, starts_at: st.slot.starts_at, participants: st.n }, head = $('.dialog-head h2', d), money = sum > 0;
-    const finish = (paid) => {
-      head.textContent = b.status === 'confirmed' ? t('تم الحجز!', 'You’re booked!') : t('أرسلنا طلبك', 'Request sent');
-      box.replaceChildren(steps(2), h('p', null, b.status === 'confirmed' ? t('مقاعدك محجوزة، وهذه تذكرتك.', 'Your seats are saved. Here is your ticket.') : t('ننتظر تأكيد المزوّد، وسنعلمك في إشعاراتك.', 'We are waiting for the host and will notify you.')), ticket(slot, e, money && (paid ? t('مدفوع (تجريبي)', 'Paid (demo)') : t('ادفع لاحقاً من «حجوزاتي»', 'Pay later from “My bookings”'))), e.is_demo && h('p', { class: 'note' }, t('حجز تجريبي على تجربة Demo.', 'This is a test booking on a Demo listing.')), h('a', { class: 'btn btn-coral btn-wide', href: link('/bookings') }, t('عرض حجوزاتي', 'See my bookings')));
-      d.scrollTop = 0;
-    };
-    const box = h('div', { class: 'stack' });
-    form.replaceWith(box);
-    if (!money || settings.payment_mode !== 'demo') { finish(false); return; }
-    head.textContent = t('مقاعدك محجوزة. بقي الدفع', 'Seats saved. Now the payment');
-    box.append(steps(1), payStep(jod(sum), { onLater: () => finish(false), onPay: (btn) => act(btn, async () => { await api(`/bookings/${b.id}/pay-demo`, { method: 'POST', body: {} }); finish(true); }) }));
-  });
 }

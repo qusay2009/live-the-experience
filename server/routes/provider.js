@@ -115,9 +115,23 @@ export const providerRoutes = {
 
   'GET /provider/bookings': async (ctx) => {
     const { d } = await provider(ctx);
-    const q = parse({ status: v.optional(v.oneOf('pending', 'confirmed', 'completed', 'cancelled')), page: v.optional(v.int(1, 500), 1), ref: v.optional(v.match(/^LTE-[A-Z0-9]{6,12}$/i)) }, Object.fromEntries(ctx.url.searchParams));
-    return json(await d.rpc('provider_bookings', { p_status: q.status, p_page: q.page, p_ref: q.ref }));
+    const q = parse({ status: v.optional(v.oneOf('pending', 'confirmed', 'completed', 'cancelled')), page: v.optional(v.int(1, 500), 1), ref: v.optional(v.match(/^LTE-[A-Z0-9]{6,12}$/i)), when: v.optional(v.oneOf('upcoming', 'past')), experience: v.optional(v.uuid) }, Object.fromEntries(ctx.url.searchParams));
+    return json(await d.rpc('provider_bookings', { p_status: q.status, p_page: q.page, p_ref: q.ref, p_when: q.when, p_experience: q.experience }));
   },
+  'GET /provider/bookings/:id': async (ctx, { id }) => json(await (await provider(ctx)).d.rpc('provider_booking', { p_id: v.uuid(id, 'id') })),
+  'POST /provider/bookings/:id/arrival': async (ctx, { id }) => {
+    const { d } = await provider(ctx);
+    const { arrived } = parse({ arrived: v.bool }, await readJson(ctx.request));
+    await d.rpc('provider_check_in', { p_id: v.uuid(id, 'id'), p_arrived: arrived });
+    return json({ ok: true });
+  },
+  'GET /provider/departures': async (ctx) => {
+    const { d } = await provider(ctx);
+    const q = parse({ from: v.match(/^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/), days: v.optional(v.int(1, 31), 7) }, Object.fromEntries(ctx.url.searchParams));
+    return json(await d.rpc('provider_departures', { p_from: q.from, p_days: q.days }));
+  },
+  'GET /provider/departures/:id': async (ctx, { id }) => json(await (await provider(ctx)).d.rpc('provider_departure', { p_slot: v.uuid(id, 'id') })),
+  'GET /provider/activity': async (ctx) => json(await (await provider(ctx)).d.rpc('provider_activity')),
   'POST /provider/bookings/:id': async (ctx, { id }) => {
     const { d } = await provider(ctx);
     const { status } = parse({ status: v.oneOf('confirmed', 'completed', 'cancelled') }, await readJson(ctx.request));

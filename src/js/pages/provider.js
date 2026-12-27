@@ -1,7 +1,9 @@
-import { $, api, act, confirmBox, empty, failed, fmtDate, fmtTime, h, jod, lang, modal, num, onForm, people, pick, price, requireUser, t, toast, upload } from '../lib/core.js';
+import { $, api, act, confirmBox, empty, failed, fmtDate, fmtTime, h, jod, lang, modal, num, onForm, pick, price, requireUser, t, toast, upload } from '../lib/core.js';
 import { picture, PRACTICES } from '../lib/cards.js';
 import { barChart } from '../lib/chart.js';
-import { badge, pager, PAY, STATUS, tabs } from './bookings.js';
+import { badge } from './bookings.js';
+import { bookingList, calendar, security, to, today } from './host-guests.js';
+import { autoSignOut, secondStep } from '../lib/secure.js';
 
 const EXP = { draft: ['مسودة', 'Draft', ''], pending: ['بانتظار المراجعة', 'In review', 'warn'], published: ['منشورة', 'Live', 'ok'], rejected: ['تحتاج تعديلاً', 'Needs changes', 'bad'], archived: ['مؤرشفة', 'Archived', ''] };
 export const MOD = { pending: ['بانتظار المراجعة', 'In review', 'warn'], approved: ['مقبولة', 'Approved', 'ok'], rejected: ['مرفوضة', 'Rejected', 'bad'] };
@@ -9,13 +11,13 @@ const field = (label, name, props = {}) => h('label', null, label, h(props.rows 
 const errorBox = () => h('p', { class: 'form-error', role: 'alert' });
 
 export default async function provider() {
-  await requireUser();
-  const app = $('#app');
+  const session = await requireUser(), app = $('#app');
+  await secondStep(app, session);
   const start = async () => {
     try {
       const { provider: p } = await api('/provider');
       app.removeAttribute('aria-busy');
-      if (p?.status === 'approved') dashboard(app, p); else apply(app, p, start);
+      if (p?.status === 'approved') dashboard(app, p, session); else apply(app, p, start);
     } catch (e) { app.replaceChildren(failed(e, start)); }
   };
   start();
@@ -38,17 +40,20 @@ function apply(app, p, reload) {
   businessForm(p, send, p ? t('تحديث الطلب', 'Update request') : t('إرسال الطلب', 'Send request'), true)));
 }
 
-function dashboard(app, p) {
-  const views = { overview, experiences, bookings: guestBookings, business };
-  const show = async (k) => {
-    const body = h('div', { class: 'stack' }, h('div', { class: 'skeleton sk-block' }));
-    app.replaceChildren(tabs([['overview', t('نظرة عامة', 'Overview')], ['experiences', t('تجاربي', 'My experiences')], ['bookings', t('الحجوزات', 'Bookings')], ['business', t('بيانات النشاط', 'Business details')]], k, show), body);
-    try { await views[k](body); } catch (e) { body.replaceChildren(failed(e, () => show(k))); }
-  };
-  const ref = new URLSearchParams(location.search).get('ref'); // opened from a guest's ticket code
-  show(ref ? 'bookings' : 'overview');
+function dashboard(app, p, session) {
+  // Each page has its own address, so it can be bookmarked, refreshed and opened from a notification or a ticket code.
+  const PAGES = [['', t('اليوم', 'Today'), today], ['bookings', t('الحجوزات', 'Bookings'), bookingList], ['calendar', t('المواعيد', 'Calendar'), calendar], ['experiences', t('تجاربي', 'My experiences'), experiences], ['earnings', t('الأرباح', 'Earnings'), earnings], ['business', t('بيانات النشاط', 'Business details'), business], ['security', t('الأمان', 'Security'), security]];
+  const q = new URLSearchParams(location.search), here = location.pathname.split('/provider')[1].replace(/^\/|\/$/g, '');
+  if (!here && q.get('ref')) { location.replace(to('bookings', { ref: q.get('ref') })); return; } // opened from a guest's ticket code
+  const [, , view] = PAGES.find(([k]) => k === here) ?? PAGES[0], body = h('div', { class: 'stack host-body' }, h('div', { class: 'skeleton sk-block' }));
+  app.replaceChildren(h('nav', { class: 'tabs', 'aria-label': t('صفحات المزوّد', 'Host pages') }, PAGES.map(([k, label]) => h('a', { href: to(k), 'aria-current': k === here ? 'page' : null }, label))), body);
+  $('.tabs [aria-current]', app)?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  $('.page-top h1').textContent = p.business_name;
+  autoSignOut();
+  const show = async () => { try { await view(body, session, q); } catch (e) { body.replaceChildren(failed(e, show)); } };
+  show();
 
-  async function overview(body) {
+  async function earnings(body) {
     const s = await api('/provider/stats');
     const months = s.monthly.map((m) => new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ar-JO', { month: 'short', timeZone: 'UTC' }).format(new Date(`${m.month}-01T00:00:00Z`)));
     body.replaceChildren(h('dl', { class: 'kpis' }, [[t('تجارب منشورة', 'Live experiences'), num(s.published)], [t('كل الحجوزات', 'All bookings'), num(s.bookings)], [t('حجوزات قادمة', 'Upcoming'), num(s.upcoming)], [t('الأرباح التقديرية', 'Estimated earnings'), jod(s.estimated_jod)], [t('منها مكتملة', 'Of which completed'), jod(s.completed_jod)], [t('تقييم العناية بالمرجان', 'Reef-care rating'), s.reef_rating ? `${num(s.reef_rating)} / 5` : '—']].map(([k, x]) => h('div', null, h('dt', null, k), h('dd', null, x)))),
@@ -67,15 +72,6 @@ function dashboard(app, p) {
         : [empty(t('أضف تجربتك الأولى، ثم صورها ومواعيدها، وأرسلها للمراجعة.', 'Add your first experience, then its photos and times, and send it for review.'))]));
   }
 
-  async function guestBookings(body, status = '', page = 1, code = ref ?? '') {
-    const r = await api(`/provider/bookings?page=${page}${status ? `&status=${status}` : ''}${code ? `&ref=${encodeURIComponent(code)}` : ''}`), again = () => guestBookings(body, status, page, code);
-    const find = h('form', { class: 'find', onsubmit: (ev) => { ev.preventDefault(); const x = ev.target.elements.ref.value.trim().toUpperCase(); if (x && !/^LTE-[A-Z0-9]{6,12}$/.test(x)) { toast(t('رقم الحجز يبدأ بـ LTE-', 'A booking reference starts with LTE-'), true); return; } guestBookings(body, '', 1, x); } }, h('label', null, t('رقم التذكرة', 'Ticket reference'), h('input', { name: 'ref', dir: 'ltr', maxlength: 16, placeholder: 'LTE-', value: code })), h('button', { class: 'btn btn-small' }, t('ابحث', 'Find')));
-    const set = (b, s, msg) => async (ev) => { const btn = ev.currentTarget; if (s !== 'cancelled' || await confirmBox(t('إلغاء حجز الزائر؟', 'Cancel this guest’s booking?'), t('سيصله إشعار وتتحرر مقاعده.', 'They will be notified and their seats released.'), t('إلغاء الحجز', 'Cancel booking'))) act(btn, async () => { await api(`/provider/bookings/${b.id}`, { method: 'POST', body: { status: s } }); again(); }, msg); };
-    body.replaceChildren(find, h('label', { class: 'currency-pick' }, t('الحالة', 'Status'), h('select', { value: status, onchange: (e) => guestBookings(body, e.target.value, 1, '') }, h('option', { value: '' }, t('الكل', 'All')), Object.entries(STATUS).map(([k, x]) => h('option', { value: k }, t(x[0], x[1]))))),
-      ...(r.items.length ? r.items.map((b) => h('article', { class: 'item' }, h('div', { class: 'row' }, h('div', null, h('h3', { dir: 'auto' }, b.customer ?? t('حساب محذوف', 'Deleted account')), h('p', { class: 'meta' }, h('span', null, pick(b, 'title')), h('span', null, `${fmtDate(b.starts_at)}${t('، ', ', ')}${fmtTime(b.starts_at)}`), h('span', null, people(b.participants)), h('span', null, jod(b.total_jod))), h('p', null, badge(STATUS, b.status), ' ', b.payment_status && badge(PAY, b.payment_status), ' ', h('small', { class: 'muted', dir: 'ltr' }, b.reference)), b.phone && h('p', null, h('a', { href: `tel:${b.phone.replace(/[^+\d]/g, '')}`, dir: 'ltr' }, b.phone)), b.notes && h('p', { class: 'note', dir: 'auto' }, b.notes)),
-        h('div', { class: 'actions' }, b.status === 'pending' && h('button', { class: 'btn btn-small btn-coral', type: 'button', onclick: set(b, 'confirmed', t('تأكد الحجز', 'Booking confirmed')) }, t('تأكيد', 'Confirm')), b.status === 'confirmed' && new Date(b.starts_at) <= Date.now() && h('button', { class: 'btn btn-small', type: 'button', onclick: set(b, 'completed', t('سُجّل كمكتمل', 'Marked as completed')) }, t('اكتملت', 'Completed')), ['pending', 'confirmed'].includes(b.status) && h('button', { class: 'btn btn-small btn-danger', type: 'button', onclick: set(b, 'cancelled', t('أُلغي الحجز', 'Booking cancelled')) }, t('إلغاء', 'Cancel'))))))
-        : [empty(code ? t('لا حجز بهذا الرقم على تجاربك.', 'No booking with this reference on your experiences.') : t('لا حجوزات هنا بعد.', 'No bookings here yet.'))]), pager(r, (n) => guestBookings(body, status, n, code)) || '');
-  }
   async function business(body) { body.replaceChildren(businessForm(p, async (x) => { await api('/provider', { method: 'PATCH', body: x }); Object.assign(p, x); toast(t('حُفظت التغييرات', 'Changes saved')); }, t('حفظ', 'Save'))); }
 }
 

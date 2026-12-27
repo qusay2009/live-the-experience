@@ -22,15 +22,16 @@ export const meRoutes = {
     const uid = ctx.session.userId();
     const d = db(ctx.env, token);
     try {
-      const [[profile], favorites, unread, [pledge]] = await Promise.all([
+      const [[profile], favorites, unread, [pledge], mfa] = await Promise.all([
         d.get('profiles', { select: 'id,full_name,avatar_path,role,locale,is_suspended,created_at', id: `eq.${uid}` }),
         d.get('favorites', { select: 'experience_id', user_id: `eq.${uid}`, limit: 500 }),
         d.get('notifications', { select: 'id', user_id: `eq.${uid}`, read_at: 'is.null', limit: 50 }),
         d.get('reef_pledges', { select: 'created_at', user_id: `eq.${uid}` }),
+        d.rpc('second_step'),
       ]);
       if (!profile || profile.is_suspended) { ctx.session.end(); return json({ user: null, reason: profile ? 'ACCOUNT_SUSPENDED' : undefined }); }
       const { is_suspended, ...rest } = profile;
-      return json({ user: { ...rest, email: claims(token)?.email }, favorites: favorites.map((f) => f.experience_id), unread: unread.length, pledged: Boolean(pledge) });
+      return json({ user: { ...rest, email: claims(token)?.email }, favorites: favorites.map((f) => f.experience_id), unread: unread.length, pledged: Boolean(pledge), mfa });
     } catch (e) {
       if (e.status !== 401) throw e;
       ctx.session.end();
@@ -96,7 +97,7 @@ export const meRoutes = {
   'GET /bookings': async (ctx) => {
     const { d, uid } = await user(ctx);
     const q = parse({ tab: v.optional(v.oneOf('upcoming', 'completed', 'cancelled'), 'upcoming'), page: v.optional(v.int(1, 500), 1) }, Object.fromEntries(ctx.url.searchParams));
-    // Explicit user filter: a provider's RLS also lets them read their customers' bookings, which do not belong on this page.
+    // Explicit user filter: an administrator's RLS reads every booking, which does not belong on this page.
     const where = { user_id: `eq.${uid}`, select: `id,reference,starts_at,participants,unit_price_jod,total_jod,status,notes,cancelled_by,created_at,experience:experiences(${EXP}),payment:payments(status,gateway),review:reviews(id,status)` };
     if (q.tab === 'cancelled') Object.assign(where, { status: 'eq.cancelled', order: 'starts_at.desc' });
     else if (q.tab === 'upcoming') Object.assign(where, { status: 'in.(pending,confirmed)', starts_at: `gt.${today()}`, order: 'starts_at.asc' });

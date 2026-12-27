@@ -12,6 +12,7 @@ export const pages = [
   cat('community', 'المجتمع والتراث', 'Community and heritage', 'اطبخ مع أهل العقبة واخرج مع صياديها وتعلّم حرفها من أصحابها.', 'Cook with local families, go out with fishers and learn crafts from their makers.'),
   cat('leisure', 'الجولات والترفيه', 'Tours and leisure', 'جولات في المدينة والصحراء وأنشطة عائلية وثقافية لكل الأعمار.', 'City and desert tours, family days and cultural outings for all ages.'),
   p('experience', '/experience-details', 'تفاصيل التجربة', 'Experience details', 'تفاصيل تجربة في العقبة: السعر والمواعيد والسلامة وحماية المرجان.', 'An experience in Aqaba: price, times, safety and reef care.', { template: true }),
+  p('checkout', '/checkout', 'إتمام الحجز', 'Complete your booking', 'راجع حجزك وادفع واستلم تذكرتك.', 'Review, pay and get your ticket.', { noindex: true }),
   p('live', '/live', 'التجربة الافتراضية', 'Virtual experience', 'جرّب الصيد والغوص وقيادة القارب في خليج العقبة بمحاكاة ثلاثية الأبعاد، ثم احجز التجربة الحقيقية.', 'Try fishing, diving and driving a boat in the Gulf of Aqaba in 3D, then book the real trip.'),
   p('reef', '/reef', 'احمِ مرجان العقبة', 'Protect Aqaba’s reef', 'كيف تزور شعاب العقبة من دون أن تؤذيها، وقواعد المحمية، وكيف تبلّغ عن ضرر.', 'How to visit Aqaba’s reef without harming it, the reserve’s rules and how to report damage.'),
   p('initiatives', '/initiatives', 'المبادرات البيئية', 'Environmental initiatives', 'مبادرات تنظيف البحر والشاطئ وتدريب مراقبي الشعاب في العقبة.', 'Sea and beach clean-ups and reef watcher training in Aqaba.'),
@@ -26,5 +27,6 @@ export const pages = [
   p('reset', '/reset-password', 'كلمة مرور جديدة', 'New password', 'اختر كلمة مرور جديدة.', 'Choose a new password.', auth),
   p('confirm', '/confirm', 'تفعيل الحساب', 'Activate account', 'أكّد بريدك.', 'Confirm your email.', auth),
   ...[['profile', 'حسابي', 'My account'], ['bookings', 'حجوزاتي', 'My bookings'], ['favorites', 'المفضلة', 'Favourites'], ['provider', 'لوحة المزوّد', 'Host dashboard'], ['admin', 'لوحة الإدارة', 'Administration']].map(([f, ar, en]) => p(f, `/${f}`, ar, en, ar, en, { noindex: true })),
+  ...['bookings', 'calendar', 'experiences', 'earnings', 'business', 'security'].map((x) => p('provider', `/provider/${x}`, 'صفحات المزوّد', 'Host pages', 'صفحات المزوّد', 'Host pages', { noindex: true })),
   p('404', '/404', 'الصفحة غير موجودة', 'Page not found', 'الصفحة غير موجودة.', 'Page not found.', { page: 'static', noindex: true }),
 ];

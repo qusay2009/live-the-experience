@@ -1,3 +1,4 @@
+export { totp } from './totp.mjs';
 import { handleApi } from '../server/app.js';
 import { localSql, readVars } from '../scripts/lib-local.mjs';
 

@@ -76,7 +76,7 @@ for (const page of pages) for (const lang of ['ar', 'en']) write(`${lang === 'en
 const favicon = Buffer.from(read('src/static/favicon.svg'));
 for (const s of [180, 192, 512]) await sharp(favicon, { density: 600 }).resize(s, s).flatten(s === 180 ? { background: '#073b55' } : false).png().toFile(`${OUT}/icon-${s}.png`);
 write('site.webmanifest', JSON.stringify({ name: 'عيش التجربة | LIVE THE EXPERIENCE', short_name: 'عيش التجربة', lang: 'ar', dir: 'rtl', start_url: '/', display: 'standalone', background_color: '#04384f', theme_color: '#04384f', icons: [192, 512].map((s) => ({ src: `/icon-${s}.png`, sizes: `${s}x${s}`, type: 'image/png' })) }));
-write('robots.txt', `User-agent: *\nDisallow: /api/\nDisallow: /admin\nDisallow: /provider\nDisallow: /profile\nDisallow: /bookings\nDisallow: /favorites\nSitemap: ${SITE}/sitemap.xml\n`);
+write('robots.txt', `User-agent: *\nDisallow: /api/\nDisallow: /admin\nDisallow: /provider\nDisallow: /profile\nDisallow: /bookings\nDisallow: /checkout\nDisallow: /favorites\nSitemap: ${SITE}/sitemap.xml\n`);
 const list = Object.entries(SECURITY_HEADERS).map(([k, v]) => `  ${k}: ${v}`).join('\n');
 write('_headers', `/*\n${list}\n  ! Access-Control-Allow-Origin\n  Cache-Control: public, max-age=0, must-revalidate\n\n/assets/*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n\n/images/*\n  ! Cache-Control\n  Cache-Control: public, max-age=604800, stale-while-revalidate=86400\n\n/art/*\n  ! Cache-Control\n  Cache-Control: public, max-age=604800, stale-while-revalidate=86400\n`);
 // Only these addresses run server code. Everything else is a static file straight from the CDN.

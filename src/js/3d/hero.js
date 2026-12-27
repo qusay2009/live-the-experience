@@ -1,6 +1,8 @@
 import { Vector3 } from 'three';
 import { createWorld, dragLook, height } from './world.js';
 import { oneFish } from './fish.js';
+import { FLOOR } from './boat.js';
+import { makeCrew } from './people.js';
 
 const ABOVE = { p: new Vector3(-1, 1.75, 1.6), yaw: 0, pitch: 0.03 }, BELOW = { p: new Vector3(1.2, -4.0, -0.4), yaw: 0.16, pitch: -0.14 };
 const ease = (k) => k * k * (3 - 2 * k);
@@ -10,8 +12,10 @@ export async function idleScene(canvas, { onSurface } = {}) {
   const world = await createWorld(canvas), { camera } = world, boat = world.boat;
   const side = document.dir === 'rtl' && innerWidth > 760 ? -1 : 1; // the boat floats beside the headline, not behind it
   boat.position.set(innerWidth > 760 ? side * 2.9 - 0.4 : -1.2, 0, -9.4);
-  if (innerWidth <= 760) ABOVE.pitch = -0.13; // phones: lift the horizon above the text boat.rotation.y = 0.95 * side; camera.rotation.order = 'YXZ';
-  let from = ABOVE, to = ABOVE, k = 1, leap = null;
+  if (innerWidth <= 760) ABOVE.pitch = -0.13; // phones: lift the horizon above the text
+  boat.rotation.y = 0.95 * side; camera.rotation.order = 'YXZ';
+  let from = ABOVE, to = ABOVE, k = 1, leap = null, crew = null;
+  makeCrew(boat, FLOOR).then((c) => { crew = c; }).catch(() => {}); // people come aboard when they have loaded; the scene does not wait
   const look = dragLook(canvas, { limitYaw: 1.5, up: 0.45, down: 0.35, onTap: tap });
   world.onSurface = (under) => { if (under) world.bubbles(camera.position.clone().add(new Vector3(0, -0.4, -1)), 50); else world.splash(camera.position.x, camera.position.z - 1.5, 1.2); onSurface?.(under); };
   function tap(e) {
@@ -21,6 +25,7 @@ export async function idleScene(canvas, { onSurface } = {}) {
     if (!leap && p.distanceTo(camera.position) < 40) { leap = { fish: oneFish('jack'), p, t: 0, dir: Math.random() * 6.28 }; leap.fish.scale.multiplyScalar(1.5); world.scene.add(leap.fish); }
   }
   world.onTick = (dt, t) => {
+    crew?.tick(t, { look: 0.5 * side, wave: Math.sin(t * 0.35) > 0.55 ? 1 : 0 });
     k = Math.min(1, k + dt / 3.4); const q = ease(k);
     camera.position.lerpVectors(from.p, to.p, q); camera.position.x += Math.sin(t * 0.21) * 0.22; camera.position.y += Math.sin(t * 0.5) * 0.06 + (to === ABOVE && k === 1 ? height(camera.position.x, camera.position.z, t) * 0.5 : 0);
     const dip = Math.sin(q * Math.PI) * (from === to ? 0 : -0.35);

@@ -3,6 +3,7 @@ import { demo, picture, PRACTICES, stars } from '../lib/cards.js';
 import { barChart } from '../lib/chart.js';
 import { badge, pager, PAY, STATUS } from './bookings.js';
 import { MOD } from './provider.js';
+import { autoSignOut, secondStep } from '../lib/secure.js';
 import { REPORT_STATUS } from './reef.js';
 
 const EXP = { draft: ['مسودة', 'Draft', ''], pending: ['بانتظار المراجعة', 'In review', 'warn'], published: ['منشورة', 'Live', 'ok'], rejected: ['مرفوضة', 'Rejected', 'bad'], archived: ['مؤرشفة', 'Archived', ''] };
@@ -13,9 +14,11 @@ const button = (label, fn, cls = 'btn-line') => h('button', { class: `btn btn-sm
 const post = (path, body) => api(path, { method: 'POST', body });
 
 export default async function admin() {
-  const { user } = await requireUser(), app = $('#app');
+  const session = await requireUser(), { user } = session, app = $('#app');
   // Hiding the page is only courtesy. Every request below is checked again by the server and by the database.
   if (user.role !== 'admin') { app.replaceChildren(empty(t('هذه الصفحة لإدارة المنصة فقط.', 'This page is for platform administrators only.'))); return; }
+  await secondStep(app, session);
+  autoSignOut();
   const SECTIONS = [['overview', t('نظرة عامة', 'Overview')], ['experiences', t('التجارب', 'Experiences')], ['providers', t('المزوّدون', 'Hosts')], ['bookings', t('الحجوزات', 'Bookings')], ['users', t('المستخدمون', 'Users')], ['review', t('التقييمات', 'Reviews')], ['image', t('الصور', 'Photos')], ['reef_report', t('بلاغات المرجان', 'Reef reports')], ['content_report', t('بلاغات المحتوى', 'Content reports')], ['message', t('الرسائل', 'Messages')], ['activities', t('المبادرات', 'Initiatives')], ['settings', t('الإعدادات', 'Settings')], ['audit', t('سجل العمليات', 'Audit log')]];
   const show = async (k, opt = {}) => {
     location.replace(`#${k}`);

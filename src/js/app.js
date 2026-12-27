@@ -3,7 +3,7 @@ import { $, $$, api, fmtDate, getSession, h, icon, lang, link, loginUrl, pick, s
 // Page code loads on demand: each page downloads only its own module.
 const PAGES = {
   home: () => import('./pages/home.js'), experiences: () => import('./pages/experiences.js'), experience: () => import('./pages/experience.js'),
-  live: () => import('./pages/live.js'),
+  checkout: () => import('./pages/checkout.js'), live: () => import('./pages/live.js'),
   reef: () => import('./pages/reef.js'), initiatives: () => import('./pages/initiatives.js'), auth: () => import('./pages/auth.js'), contact: () => import('./pages/contact.js'),
   profile: () => import('./pages/profile.js'), bookings: () => import('./pages/bookings.js'), favorites: () => import('./pages/favorites.js'),
   provider: () => import('./pages/provider.js'), admin: () => import('./pages/admin.js'),
@@ -59,7 +59,7 @@ getSession().then(({ user, unread }) => {
   const bell = h('button', { class: 'icon-btn bell', type: 'button', 'aria-label': t('الإشعارات', 'Notifications'), 'data-n': unread > 0 ? (unread > 9 ? '9+' : unread) : null, onclick: async () => {
     if (list.childElementCount) return;
     const items = await api('/notifications').catch(() => []);
-    list.append(...(items.length ? items.map((n) => h('div', { class: `note-item${n.read_at ? '' : ' new'}` }, t(...(NOTES[n.type] ?? ['تحديث على حسابك', 'Account update'])), n.data.title_ar && `: ${pick(n.data, 'title')}`, n.data.note && ` (${n.data.note})`, h('div', { class: 'note' }, fmtDate(n.created_at, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })))) : [h('div', { class: 'note-item' }, t('لا إشعارات بعد.', 'No notifications yet.'))]));
+    list.append(...(items.length ? items.map((n) => h(/^provider_(new|booking)/.test(n.type) && /^LTE-\w+$/.test(n.data.reference ?? '') ? 'a' : 'div', { class: `note-item${n.read_at ? '' : ' new'}`, href: /^provider_(new|booking)/.test(n.type) && `${link('/provider/bookings')}?ref=${encodeURIComponent(n.data.reference)}` }, t(...(NOTES[n.type] ?? ['تحديث على حسابك', 'Account update'])), n.data.title_ar && `: ${pick(n.data, 'title')}`, n.data.note && ` (${n.data.note})`, h('div', { class: 'note' }, fmtDate(n.created_at, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })))) : [h('div', { class: 'note-item' }, t('لا إشعارات بعد.', 'No notifications yet.'))]));
     if (unread) { api('/notifications/read', { method: 'POST', body: {} }).catch(() => {}); bell.removeAttribute('data-n'); }
   } }, icon('bell'));
   const links = h('div', { class: 'menu-panel' },
