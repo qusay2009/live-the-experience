@@ -3,9 +3,11 @@ import { dragLook, uniforms } from './world.js';
 import { bed } from './reef.js';
 import { SPECIES, TURTLE } from './fish.js';
 import { makeDiver } from './people.js';
-import { t } from '../lib/core.js';
+import { h, t } from '../lib/core.js';
+import { CORAL_KEYS, CORALS } from '../lib/game-data.js';
+import { keep, load } from '../lib/save.js';
 
-const WANTED = ['goldie', 'clown', 'butterfly', 'puffer', 'turtle'], info = (k) => (k === 'turtle' ? TURTLE : SPECIES[k]);
+const WANTED = ['goldie', 'clown', 'butterfly', 'puffer', 'turtle'], info = (k) => (k === 'turtle' ? TURTLE : CORALS[k] ?? SPECIES[k]), ALL = WANTED.length + CORAL_KEYS.length;
 // One lesson for each time the diver touches the reef. Sources: docs/SOURCES.md.
 const LESSONS = [
   [['لمست المرجان، وهو حيوان حي', 'You touched the coral. It is a living animal'], ['المرجان ليس صخراً. جلده طبقة حية رقيقة جداً، واللمسة تجرحها، والجرح يفتح باباً للمرض وقد يموت المرجان. سرّعنا الشحوب هنا لتراه، ففي البحر يحدث أبطأ بكثير.', 'Coral is not rock. Its skin is a very thin living layer. A touch wounds it, disease can enter through the wound, and the coral may die. We sped up the paling here so you can see it. In the sea it is much slower.'], ['أبتعد وأراقب فقط', 'I will back off and only look']],
@@ -13,27 +15,29 @@ const LESSONS = [
   [['كلنا نتعلم، لكن المرجان لا ينتظر', 'We all learn, but the coral cannot wait'], ['لو لمسه كل غواص مرة واحدة، لما بقي مرجان نزوره. في الغطسة الحقيقية يبقى المرشد بجانبك حتى تتقن الطفو.', 'If every diver touched it just once, there would be no reef left to visit. On a real dive the guide stays beside you until you master floating.'], ['أكمل بهدوء', 'I will go on gently']],
 ];
 
-// A diver over the reef, seen from behind. Five animals to photograph and one rule: look, don't touch.
+// A diver over the reef, seen from behind. Five animals and six corals to photograph and name, and one rule: look, don't touch.
 export async function dive(world, hud) {
-  const { camera, renderer, scene, reef } = world, canvas = renderer.domElement, v = new Vector3(), w = new Vector3(), move = new Vector3(), way = new Vector3(), side = new Vector3(), shots = new Map(), keys = new Set();
+  const { camera, renderer, scene, reef } = world, canvas = renderer.domElement, v = new Vector3(), w = new Vector3(), move = new Vector3(), way = new Vector3(), side = new Vector3(), shots = new Map(), keys = new Set(), save = load();
   const diver = await makeDiver(), pivot = new Group(), lens = new PerspectiveCamera(46, 1, 0.05, 200), lamp = new PointLight('#fff3dc', 0, 7, 1.6), p = pivot.position, eye = new Vector3(), aim = new Vector3();
   uniforms.uReef.value = 1; uniforms.uChop.value = 1; world.boat.position.set(-3, 0, 2.5); world.boat.rotation.y = 0.5; camera.rotation.order = 'YXZ'; pivot.rotation.order = 'YXZ'; world.focus = p;
   diver.root.position.y = -0.98; pivot.add(diver.root); lamp.position.set(-0.2, 0.2, -1.2); pivot.add(lamp); scene.add(pivot); p.set(0.5, -3.3, 4.2);
   const look = dragLook(canvas, { up: 0.75, down: 0.8, onTap: snap });
   let air = 1, breath = 0, touches = 0, warned = 0, over = false, swim = false, rise = 0, focus = null, kick = 0.3, roll = 0, shoot = 0, flash = 0, lesson = null, calm = 0, heading = 0, tilt = 0, first = true;
   // every coral colony, so the one that is touched can turn pale
-  const colonies = reef.userData.corals.flatMap((mesh) => { const m = new Matrix4(); return Array.from({ length: mesh.count }, (_, i) => { mesh.getMatrixAt(i, m); return { mesh, i, p: new Vector3().setFromMatrixPosition(m), from: null }; }); });
+  const colonies = reef.userData.corals.flatMap((mesh, no) => { const m = new Matrix4(); return Array.from({ length: mesh.count }, (_, i) => { mesh.getMatrixAt(i, m); return { mesh, i, key: CORAL_KEYS[no >> 1], p: new Vector3().setFromMatrixPosition(m), from: null }; }); });
 
-  const list = () => hud.list(WANTED.map((k) => [t(info(k).ar, info(k).en), shots.has(k)]));
+  const seenOf = (keysOf) => keysOf.filter((k) => shots.has(k)).length, list = () => { const a = seenOf(WANTED), c = seenOf(CORAL_KEYS); hud.list([[t(`كائنات البحر ${a}/${WANTED.length}`, `Sea animals ${a}/${WANTED.length}`), a === WANTED.length], [t(`أنواع المرجان ${c}/${CORAL_KEYS.length}`, `Kinds of coral ${c}/${CORAL_KEYS.length}`), c === CORAL_KEYS.length]]); hud.progress(t(`${shots.size} من ${ALL}`, `${shots.size} of ${ALL}`)); };
   const each = (k) => (k === 'turtle' ? [world.turtle.position] : world.shoals.filter((s) => s.key === k).flatMap((s) => s.fish.map((f) => f.p)));
   const aimLens = () => { pivot.updateMatrixWorld(); lens.position.set(0, 0.02, -1.0).applyMatrix4(pivot.matrixWorld); way.set(0, 0, -1).applyQuaternion(pivot.quaternion); };
   function best(k) { // the animal of this kind nearest to where the diver's camera points
     let top = null; for (const q of each(k)) { v.copy(q).sub(lens.position); const d = v.length(), a = v.angleTo(way); if (!top || a < top.a) top = { a, d, p: q }; }
     return top && { k, ...top, ok: top.d < (k === 'turtle' ? 6 : 3.9) && top.a < 0.30 + 0.12 / top.d };
   }
+  // The coral head in front of the lens. Animals come first, because they swim away.
+  function coral() { let top = null; for (const c of colonies) { v.copy(c.p); v.y += 0.18; v.sub(lens.position); const d = v.length(); if (d > 3.4) continue; const a = v.angleTo(way) + (shots.has(c.key) ? 0.18 : 0) + d * 0.02; if (a < 0.42 && (!top || a < top.a)) top = { k: c.key, a, d, p: c.p, ok: true }; } return top; }
   // The picture is what the diver's own camera saw: rendered from the lens, without the diver.
   function photo(target) {
-    lens.aspect = canvas.width / canvas.height; lens.fov = MathUtils.clamp(2 * Math.atan(((target.k === 'turtle' ? 1.7 : info(target.k).size * 3.2 + 0.35) / 2) / Math.max(0.5, target.d)) * 57.3 / 0.72, 14, 60); lens.updateProjectionMatrix(); lens.up.set(0, 1, 0); lens.lookAt(target.p); lens.updateMatrixWorld();
+    lens.aspect = canvas.width / canvas.height; lens.fov = MathUtils.clamp(2 * Math.atan(((target.k === 'turtle' ? 1.7 : CORALS[target.k] ? 1.9 : info(target.k).size * 3.2 + 0.35) / 2) / Math.max(0.5, target.d)) * 57.3 / 0.72, 14, 60); lens.updateProjectionMatrix(); lens.up.set(0, 1, 0); lens.lookAt(target.p); lens.updateMatrixWorld();
     const was = uniforms.uEye.value.clone(); uniforms.uEye.value.copy(lens.position); pivot.visible = false; const lit = lamp.intensity; scene.add(lamp); lamp.position.copy(lens.position); lamp.intensity = 4; renderer.render(scene, lens); pivot.add(lamp); lamp.position.set(-0.2, 0.2, -1.2); lamp.intensity = lit; pivot.visible = true; uniforms.uEye.value.copy(was);
     const c = document.createElement('canvas'), cut = Math.min(canvas.width, canvas.height) * 0.72; c.width = c.height = 420; c.getContext('2d').drawImage(canvas, (canvas.width - cut) / 2, (canvas.height - cut) / 2, cut, cut, 0, 0, 420, 420); return c.toDataURL('image/jpeg', 0.84);
   }
@@ -42,13 +46,14 @@ export async function dive(world, hud) {
     shoot = 1; flash = 1; world.sound.shutter();
     if (!focus) { hud.say(t('لا كائن أمام العدسة. وجّه الغواص نحو كائن واقترب بهدوء.', 'No animal in front of the lens. Point the diver at one and move closer, gently.')); return; }
     const k = focus.k, s = info(k), fresh = !shots.has(k);
-    shots.set(k, { name: t(s.ar, s.en), src: photo(focus) }); list(); hud.progress(t(`${shots.size} من ${WANTED.length}`, `${shots.size} of ${WANTED.length}`));
-    if (fresh) { world.sound.good(); hud.photo(shots.get(k).src, t(s.ar, s.en), t(s.noteAr, s.noteEn), s.latin); }
-    if (shots.size === WANTED.length) setTimeout(() => finish(true), 3600);
+    shots.set(k, { name: t(s.ar, s.en), src: photo(focus) }); list();
+    if (fresh && CORALS[k]) { world.sound.good(); save.corals[k] = 1; keep(save); hud.card(t(s.ar, s.en), [h('img', { class: 'coral-shot', src: shots.get(k).src, alt: '', width: 420, height: 420 }), h('b', null, t('هل يتضرر إذا لمسته؟ نعم. ', 'Does touching harm it? Yes. ')), t(...s.harm), h('span', { class: `verdict ${s.stings ? 'closed' : 'young'}` }, s.stings ? t('ويؤذيك أنت أيضاً: يلسع', 'It harms you too: it stings') : t('انظر وصوّر، ولا تلمس', 'Look, photograph, do not touch'))], [[t('عرفته', 'Got it'), () => { calm = Math.max(calm, 2); }, 1]], s.latin); }
+    else if (fresh) { world.sound.good(); hud.photo(shots.get(k).src, t(s.ar, s.en), t(s.noteAr, s.noteEn), s.latin); }
+    if (shots.size === ALL) setTimeout(() => finish(true), 3600);
   }
   function finish(all) {
     if (over) return; over = true; lesson = null; const care = Math.max(0, 100 - touches * 25);
-    hud.finish({ title: all ? t('ألبومك من البحر الأحمر جاهز', 'Your Red Sea album is ready') : t('انتهى الهواء، حان وقت الصعود', 'Low on air, time to go up'), photos: [...shots.values()], text: touches ? t(`عنايتك بالمرجان: ${care}%. لمسته ${touches} مرات، وعرفت الآن ماذا تفعل اللمسة. في الغطسة الحقيقية يساعدك المرشد على ضبط الطفو.`, `Your coral care: ${care}%. You touched it ${touches} times, and now you know what a touch does. On a real dive the guide helps you hold your buoyancy.`) : t('عنايتك بالمرجان: 100%. لم تلمسه ولا مرة. هكذا يغوص أصدقاء البحر.', 'Your coral care: 100%. You never touched it. That is how friends of the sea dive.') });
+    hud.finish({ title: all ? t('ألبومك من البحر الأحمر جاهز', 'Your Red Sea album is ready') : t('انتهى الهواء، حان وقت الصعود', 'Low on air, time to go up'), photos: [...shots.values()].slice(0, 10), text: touches ? t(`عنايتك بالمرجان: ${care}%. لمسته ${touches} مرات، وعرفت الآن ماذا تفعل اللمسة. في الغطسة الحقيقية يساعدك المرشد على ضبط الطفو.`, `Your coral care: ${care}%. You touched it ${touches} times, and now you know what a touch does. On a real dive the guide helps you hold your buoyancy.`) : t('عنايتك بالمرجان: 100%. لم تلمسه ولا مرة. هكذا يغوص أصدقاء البحر.', 'Your coral care: 100%. You never touched it. That is how friends of the sea dive.') });
   }
   const key = (on) => (e) => { const k = { ArrowUp: 'f', KeyW: 'f', KeyR: 'u', KeyF: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowDown: 'b', KeyS: 'b' }[e.code]; if (!k || e.target.closest?.('input,select,textarea')) return; e.preventDefault(); on ? keys.add(k) : keys.delete(k); };
   const down = key(true), up = key(false); addEventListener('keydown', down); addEventListener('keyup', up);
@@ -99,15 +104,17 @@ export async function dive(world, hud) {
     if (over || lesson) return;
 
     if (free) { air -= dt / 240; hud.air(air); if (air <= 0) { finish(false); return; } }
-    const seen = WANTED.map(best).filter((x) => x?.ok).sort((a, b) => Number(shots.has(a.k)) - Number(shots.has(b.k)) || a.a - b.a)[0] ?? null;
+    const beast = WANTED.map(best).filter((x) => x?.ok).sort((a, b) => Number(shots.has(a.k)) - Number(shots.has(b.k)) || a.a - b.a)[0], seen = beast && !shots.has(beast.k) ? beast : coral() ?? beast ?? null;
     if (seen?.k !== focus?.k) hud.focus(seen && t(info(seen.k).ar, info(seen.k).en), seen && shots.has(seen.k)); focus = seen;
     camera.updateMatrixWorld(); if (seen) v.copy(seen.p); else v.copy(lens.position).addScaledVector(way, 2.6); v.project(camera); hud.frameAt(v.x, v.y, Boolean(seen));
-    const left = WANTED.filter((k) => !shots.has(k)).map((k) => { let n = null; for (const q of each(k)) { const d = q.distanceTo(p); if (!n || d < n.d) n = { d, q }; } return { k, ...n }; }).sort((a, b) => a.d - b.d)[0];
+    const left = [...WANTED, ...CORAL_KEYS].filter((k) => !shots.has(k)).map((k) => { let n = null; for (const q of CORALS[k] ? colonies.filter((c) => c.key === k).map((c) => c.p) : each(k)) { const d = q.distanceTo(p); if (!n || d < n.d) n = { d, q }; } return { k, ...n }; }).sort((a, b) => a.d - b.d)[0];
     if (left) { v.copy(left.q).sub(p); hud.compass(-MathUtils.euclideanModulo(Math.atan2(-v.x, -v.z) - look.yaw + Math.PI, 2 * Math.PI) + Math.PI, `${t(info(left.k).ar, info(left.k).en)} · ${Math.round(left.d)} ${t('م', 'm')}`); } else hud.compass(null);
   };
   const goal = new Vector3();
-  list(); hud.progress(t(`0 من ${WANTED.length}`, `0 of ${WANTED.length}`)); hud.say(t('اسحب لتوجّه الغواص، واضغط «اسبح» ليتقدّم. عندما يظهر اسم الكائن، صوّره.', 'Drag to steer the diver and hold “Swim” to move. When an animal’s name appears, take its photo.'));
+  list(); hud.say(t('اسحب لتوجّه الغواص، واضغط «اسبح» ليتقدّم. عندما يظهر اسم المرجان أو الكائن، صوّره.', 'Drag to steer the diver and hold “Swim” to move. When the name of a coral or an animal appears, take its photo.'));
   hud.main(t('صوّر', 'Take photo'), ''); hud.pads([[t('اسبح', 'Swim'), (on) => { swim = on; }], [t('اصعد', 'Up'), (on) => { rise = on ? 1 : 0; }], [t('انزل', 'Down'), (on) => { rise = on ? -1 : 0; }]]); hud.frame(true);
   return { press: snap, release() {}, debug: { finish, get touches() { return touches; }, last: () => [...shots.values()].at(-1)?.src, touch() { const b = reef.userData.mounds[0]; p.set(b.x, b.y + b.h + 0.2, b.z + 1); calm = -1; first = true; },
+    learn(k) { focus = { k, a: 0, d: 2.4, ok: true, p: colonies.find((c) => c.key === k).p }; lens.position.copy(focus.p).add(new Vector3(0.6, 0.9, 2)); calm = 9; snap(); },
+    near(k) { const c = colonies.filter((x) => x.key === k).sort((a, b) => b.p.y - a.p.y)[0]; look.yaw = heading = 0; look.pitch = tilt = -0.3; p.copy(c.p).add(new Vector3(0, 1.1, 2.6)); calm = 9; move.set(0, 0, 0); first = true; },
     aim(k) { const q = each(k)[0]; look.yaw = heading = 0; look.pitch = tilt = 0; roll = 0; p.copy(q).add(new Vector3(0, 0, k === 'turtle' ? 4 : 2.6)); calm = 9; move.set(0, 0, 0); first = true; } }, stop() { over = true; look.off(); removeEventListener('keydown', down); removeEventListener('keyup', up); } };
 }

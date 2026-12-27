@@ -1,16 +1,16 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, Quaternion, SphereGeometry, Vector2, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { shoreZ, solid, wet } from './water.js';
-import { fbm, noise, paint, random } from './textures.js';
+import { noise, paint, random } from './textures.js';
 
 // The Great Arab Revolt Plaza as you meet it from the sea: quay, paved square, two curved arcades, the 130 m flagpole,
-// the beach and its palms to the left, a jetty and a breakwater to the right, and the town behind.
+// the beach and its palms to the left, a jetty and a breakwater to the right.
 // Modelled from photographs. Distances are close to life, but this is a drawn scene, not a survey.
 export const POLE = new Vector3(6, 0, -186), JETTY = { x: 96, tip: -106, z: -150 }, QUAY = { x0: -50, x1: 62, z: -150, top: 1.7 }, BERTH = new Vector3(JETTY.x - 3.6, 0, JETTY.tip - 6);
 const T = 1000, up = new Vector3(0, 1, 0), m4 = new Matrix4(), q = new Quaternion(), p = new Vector3(), s = new Vector3(), c = new Color();
 const rep = (t, x = 1, y = 1) => { t.wrapS = t.wrapT = T; t.repeat.set(x, y); return t; };
 const skin = (map, props) => wet(new MeshStandardMaterial({ map, roughness: 0.9, envMapIntensity: 0.35, ...props }));
-export const ground = (z) => 1.7 + Math.max(0, -z - 240) * 0.034;
+const GROUND = 1.7;
 
 const many = (g, mat, list, tones) => { // list of [x, y, z, sx, sy, sz, turn]
   const mesh = new InstancedMesh(g, mat, list.length);
@@ -32,8 +32,6 @@ function facade(r, floors, bays, wall) {
     g.fillStyle = 'rgba(70,55,40,.35)'; g.fillRect(0, 0, 256, 3);
   });
 }
-// Buildings use the photo-like wall on their four sides and a plain roof.
-function block() { const g = new BoxGeometry(1, 1, 1); g.translate(0, 0.5, 0); const uv = g.attributes.uv; for (let i = 8; i < 16; i++) uv.setXY(i, 0.02, 0.02); return g; }
 
 function frondMap() {
   return paint(512, 128, (g) => {
@@ -72,7 +70,7 @@ function arcade(stone, plain) { // half a ring of columns with a heavy cornice, 
   return o;
 }
 
-export function makeShore(low, photo) {
+export function makeShore(low) {
   const shore = new Group(), r = random(77), add = (g, mat, x = 0, y = 0, z = 0) => { const o = new Mesh(g, mat); o.position.set(x, y, z); shore.add(o); return o; };
   const stone = skin(rep(paint(256, 256, (g) => { g.fillStyle = '#dcc9a2'; g.fillRect(0, 0, 256, 256); speckle(g, 256, 256, 2400, ['rgba(120,90,50,.13)', 'rgba(255,250,235,.22)'], r, 3); g.strokeStyle = 'rgba(110,84,50,.22)'; for (let y = 0; y < 256; y += 32) { g.strokeRect(-1, y, 260, 32); for (let x = (y / 32) % 2 ? 32 : 0; x < 256; x += 64) g.strokeRect(x, y, 0.5, 32); } }), 2, 2)), plain = solid('#e6d7b4', { roughness: 0.85 }), white = solid('#f2efe8', { roughness: 0.5 });
 
@@ -104,26 +102,20 @@ export function makeShore(low, photo) {
   const planks = rep(paint(256, 256, (g) => { g.fillStyle = '#a27a50'; g.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 16) { g.fillStyle = `rgba(${y % 48 ? '60,35,15' : '225,190,140'},${0.08 + r() * 0.2})`; g.fillRect(0, y, 256, 15); g.fillStyle = 'rgba(25,14,6,.75)'; g.fillRect(0, y + 14, 256, 2); } for (let i = 0; i < 500; i++) { g.fillStyle = 'rgba(40,24,10,.16)'; g.fillRect(r() * 256, r() * 256, 26, 1); } }), 1, 14), len = JETTY.tip - JETTY.z, timber = skin(planks, { roughness: 0.8 });
   add(new BoxGeometry(3.4, 0.16, len + 1), timber, JETTY.x, 1.15, JETTY.z + len / 2).receiveShadow = true; for (const d of [-1.62, 1.62]) add(new BoxGeometry(0.16, 0.26, len + 1), solid('#6d4c2e'), JETTY.x + d, 0.98, JETTY.z + len / 2);
   const piles = []; for (let z = JETTY.z; z <= JETTY.tip; z += 4.4) for (const d of [-1.62, 1.62]) piles.push([JETTY.x + d, 0.2, z, 1, 1, 1]); shore.add(many(new CylinderGeometry(0.13, 0.15, 4, 10), solid('#6a5039'), piles)); shore.add(many(new CylinderGeometry(0.06, 0.09, 0.36, 10), solid('#2a2f33', { metalness: 0.6, roughness: 0.4 }), [0, 1, 2, 3].map((i) => [JETTY.x - 1.45, 1.4, JETTY.tip - 1.5 - i * 3.6, 1, 1, 1])));
-  add(new BoxGeometry(34, 4.4, 12), stone, 96, QUAY.top + 2.2, -172); const awning = add(new BoxGeometry(36, 0.3, 6), solid('#b8402f'), 96, QUAY.top + 4.2, -164); awning.rotation.x = 0.12; add(new BoxGeometry(40, 6.4, 14), skin(facade(r, 2, 9, '#c9573c')), 160, QUAY.top + 3.2, -190);
+  const front = new BoxGeometry(34, 4.4, 12), shops = skin(paint(1024, 256, (g) => { // a row of small shops: shutters, doors, windows with a lamp above each
+    const k = random(31); g.fillStyle = '#e9d9b6'; g.fillRect(0, 0, 1024, 256); speckle(g, 1024, 256, 5000, ['rgba(120,90,50,.12)', 'rgba(255,250,235,.2)'], k, 4);
+    for (let i = 0; i < 8; i++) { const x = i * 128 + 14, tone = ['#1f7f8c', '#a8432f', '#2f5f86', '#7d5a34'][i % 4]; g.fillStyle = 'rgba(60,40,20,.4)'; g.fillRect(x - 4, 66, 108, 190); g.fillStyle = i % 3 ? '#27343a' : tone; g.fillRect(x, 70, 100, 186); if (i % 3) { g.fillStyle = 'rgba(255,214,140,.5)'; g.fillRect(x + 6, 78, 88, 70); g.fillStyle = tone; g.fillRect(x, 156, 100, 100); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 3; g.strokeRect(x + 8, 166, 38, 84); g.strokeRect(x + 54, 166, 38, 84); g.strokeStyle = '#efe3c8'; g.beginPath(); g.moveTo(x + 50, 78); g.lineTo(x + 50, 148); g.stroke(); } else { g.fillStyle = 'rgba(0,0,0,.2)'; for (let y = 78; y < 256; y += 12) g.fillRect(x, y, 100, 3); } g.fillStyle = tone; g.fillRect(x - 6, 34, 112, 26); g.fillStyle = 'rgba(255,248,225,.85)'; for (let q = 0; q < 5; q++) g.fillRect(x + 10 + q * 17, 44, 10 + (k() * 5 | 0), 6); }
+  }), { roughness: 0.85 }); add(front, [stone, stone, stone, stone, shops, stone], 96, QUAY.top + 2.2, -172); const awning = add(new BoxGeometry(36, 0.3, 6), solid('#b8402f'), 96, QUAY.top + 4.2, -164); awning.rotation.x = 0.12; add(new BoxGeometry(40, 6.4, 14), skin(facade(r, 2, 9, '#c9573c')), 160, QUAY.top + 3.2, -190);
 
   // ---------- trees
-  const [trunk, crown] = palm(r, low), palms = [], P = (x, z, h = 6 + r() * 5) => palms.push([x, z < -238 ? ground(z) : 1.5, z, 1, h, 1, r() * 6.28]);
+  const [trunk, crown] = palm(r, low), palms = [], P = (x, z, h = 6 + r() * 5) => palms.push([x, z < -238 ? GROUND : 1.5, z, 1, h, 1, r() * 6.28]);
   for (let i = 0; i < 62; i++) P(-58 - r() ** 0.9 * 480, -196 - r() * 40); for (let i = 0; i < 26; i++) P(68 + r() * 380, -200 - r() * 36); for (let i = 0; i < 12; i++) P(-46 + i * 9.6, -236, 9 + r() * 2); [[-54, -176], [-60, -184], [-52, -192], [66, -178], [70, -190], [64, -204], [120, -160], [128, -164]].forEach(([x, z]) => P(x, z, 9 + r() * 3)); for (let i = 0; i < 40; i++) P(-500 + r() * 1000, -250 - r() * 160);
   const bark = skin(rep(paint(64, 256, (g) => { g.fillStyle = '#8b7355'; g.fillRect(0, 0, 64, 256); for (let y = 0; y < 256; y += 9) { g.fillStyle = 'rgba(45,32,20,.55)'; g.fillRect(0, y, 64, 3); g.fillStyle = 'rgba(200,175,135,.35)'; g.fillRect(0, y + 4, 64, 2); } }), 2, 2)), leaf = wet(new MeshStandardMaterial({ map: frondMap(), vertexColors: true, alphaTest: 0.35, side: DoubleSide, roughness: 0.75, envMapIntensity: 0.3 }));
   shore.add(many(trunk, bark, palms.map(([x, y, z, , h, , t]) => [x, y, z, 1.15, h, 1.15, t])), many(crown, leaf, palms.map(([x, y, z, , h, , t]) => [x + Math.cos(t) * 0.29, y + h, z - Math.sin(t) * 0.29, 0.95 + (h - 6) * 0.03, 1, 0.95 + (h - 6) * 0.03, t])));
-  const leaves = wet(new MeshStandardMaterial({ alphaTest: 0.4, side: DoubleSide, roughness: 0.85, envMapIntensity: 0.25, map: paint(128, 128, (g) => { for (let i = 0; i < 150; i++) { g.fillStyle = ['#4d6a35', '#617f40', '#3d5629', '#7a9550'][i % 4]; const a = r() * 6.28, R = Math.sqrt(r()) * 52; g.beginPath(); g.ellipse(64 + Math.cos(a) * R, 64 + Math.sin(a) * R, 8, 4, r() * 3, 0, 7); g.fill(); } }) })), trees = []; for (let i = 0; i < 150; i++) { const z = -238 - r() ** 1.5 * 380, k = 2.2 + r() * 2.6; trees.push([(r() - 0.5) * 1100, ground(z) - 1, z, k, k, k, r() * 6]); } for (let i = 0; i < 30; i++) { const x = -70 - r() * 420; trees.push([x, 1, -216 - r() * 18, 2 + r() * 1.6, 2 + r() * 1.4, 2 + r() * 1.6, r() * 6]); } shore.add(many(bush(r, low), leaves, trees, ['#fff', '#dfe8cf', '#f3efd2']));
+  const leaves = wet(new MeshStandardMaterial({ alphaTest: 0.4, side: DoubleSide, roughness: 0.85, envMapIntensity: 0.25, map: paint(128, 128, (g) => { for (let i = 0; i < 150; i++) { g.fillStyle = ['#4d6a35', '#617f40', '#3d5629', '#7a9550'][i % 4]; const a = r() * 6.28, R = Math.sqrt(r()) * 52; g.beginPath(); g.ellipse(64 + Math.cos(a) * R, 64 + Math.sin(a) * R, 8, 4, r() * 3, 0, 7); g.fill(); } }) })), trees = []; for (let i = 0; i < 150; i++) { const z = -238 - r() ** 1.5 * 380, k = 2.2 + r() * 2.6; trees.push([(r() - 0.5) * 1100, GROUND - 1, z, k, k, k, r() * 6]); } for (let i = 0; i < 30; i++) { const x = -70 - r() * 420; trees.push([x, 1, -216 - r() * 18, 2 + r() * 1.6, 2 + r() * 1.4, 2 + r() * 1.6, r() * 6]); } shore.add(many(bush(r, low), leaves, trees, ['#fff', '#dfe8cf', '#f3efd2']));
 
-  // ---------- the town: low cream blocks climbing gently, a white mosque, water tanks on every roof
-  const land = new PlaneGeometry(3600, 1100, 24, 22); land.rotateX(-Math.PI / 2); land.translate(0, 0, -790); const L = land.attributes.position; for (let i = 0; i < L.count; i++) L.setY(i, ground(L.getZ(i)) - 0.1 + Math.max(0, -L.getZ(i) - 1000) * 0.1); land.computeVertexNormals(); add(land, solid('#c5ab88', { roughness: 1 }));
-  const walls = ['#efe5cf', '#e0cba6', '#f7f2e6', '#cfb58d', '#e9d9bd', '#c9a880', '#ddd3c4'], sets = [[facade(r, 3, 4, '#efe6d2')], [facade(r, 5, 5, '#e8dabd')], [facade(r, 4, 3, '#f5f0e4')], [facade(r, 9, 6, '#dfd2ba')]].map(([map]) => ({ mat: skin(map), list: [] })), tanks = [];
-  for (let i = 0, n = low ? 700 : 1500; i < n; i++) { const z = -258 - r() ** 1.15 * 900, x = (r() - 0.5) * (900 + -z * 1.5), tall = r() > 0.955, kind = tall ? 3 : Math.floor(r() * 3), w = 9 + r() * 11, d = 9 + r() * 8, hh = tall ? 27 + r() * 14 : [8, 14, 11][kind] + r() * 3, y = ground(z) - 0.5; if (Math.abs(x - 215) < 32 && z > -420) continue; sets[kind].list.push([x, y, z, w, hh, d, (r() - 0.5) * 0.5]); if (z > -520) for (let k = 0; k < 2; k++) tanks.push([x + (r() - 0.5) * w * 0.6, y + hh + 0.7, z + (r() - 0.5) * d * 0.5, 1, 1, 1]); }
-  for (const k of sets) shore.add(many(block(), k.mat, k.list, walls)); shore.add(many(new CylinderGeometry(0.8, 0.8, 1.5, 8), white, tanks));
-  const mosque = new Group(), pearl = solid('#f7f3ea', { roughness: 0.6 }), put = (g, x, y, z) => { const o = new Mesh(g, pearl); o.position.set(x, y, z); mosque.add(o); }; put(new BoxGeometry(34, 11, 26), 0, 5.5, 0); put(new SphereGeometry(8, 28, 16, 0, 6.3, 0, 1.6), 0, 12, 0); put(new CylinderGeometry(8.1, 8.1, 3, 28), 0, 11.6, 0); for (const x of [-14, 14]) { put(new SphereGeometry(3, 18, 12, 0, 6.3, 0, 1.6), x, 11, 6); } for (const x of [-19, 19]) { put(new CylinderGeometry(1.5, 1.9, 34, 14), x, 17, 10); put(new CylinderGeometry(2.4, 2, 1.4, 14), x, 25, 10); put(new CylinderGeometry(1.1, 1.3, 6, 12), x, 36, 10); put(new ConeGeometry(1.3, 4, 12), x, 41, 10); } mosque.position.set(215, ground(-370), -370); shore.add(mosque);
-
-  // ---------- mountains: carved ridges wearing the rock from a real photograph of Aqaba's mountains
-  const gx = low ? 130 : 240, gz = low ? 26 : 44, mg = new PlaneGeometry(1, 1, gx, gz), M = mg.attributes.position, U = mg.attributes.uv, peak = (x) => 0.42 + 0.62 * Math.exp(-(((x - 950) / 620) ** 2)) + 0.30 * Math.exp(-(((x + 1500) / 900) ** 2)) + 0.2 * Math.exp(-(((x + 420) / 420) ** 2));
-  for (let i = 0; i < M.count; i++) { const x = (U.getX(i) - 0.5) * 6400, k = 1 - U.getY(i), z = -1060 - k * 1500, rise = Math.min(1, k * 2.1), rg = 1 - Math.abs(noise(x * 0.0032, 1, z * 0.0032)), r2 = 1 - Math.abs(noise(x * 0.0085 + 9, 2, z * 0.0085)), y = 24 + rise ** 1.25 * 330 * peak(x) * (0.42 + 0.44 * rg + 0.2 * r2) + fbm(x * 0.02, 3, z * 0.02, 4) * 34 * rise; M.setXYZ(i, x, k > 0.98 ? 0 : y, z); const f = Math.abs(((x / 1500 + 100.3) % 2) - 1); U.setXY(i, 0.02 + f * 0.96, 0.46 + Math.min(1, y / 430) * 0.5); }
-  mg.computeVertexNormals(); const hills = add(mg, wet(new MeshStandardMaterial({ map: photo, color: new Color('#f3cdb8'), roughness: 1, envMapIntensity: 0.2, emissiveMap: photo, emissive: new Color('#3a2c28'), side: DoubleSide }))); hills.frustumCulled = false; hills.name = 'mountains';
+  // ---------- flat ground up to the town. The town and its mountains are a photograph, in land.js
+  const land = new PlaneGeometry(3600, 620); land.rotateX(-Math.PI / 2); land.translate(0, GROUND - 0.1, -550); add(land, solid('#c5ab88', { roughness: 1 }));
   shore.traverse((o) => { if (o.isMesh) { o.receiveShadow = !o.isInstancedMesh; } });
   return shore;
 }

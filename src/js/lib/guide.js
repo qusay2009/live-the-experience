@@ -10,6 +10,7 @@ const BUOY = ['اربط بالعوّامة، لا ترمِ مرساة على ا�
 const JACKET = ['البس سترة النجاة وثبّتها', 'Wear your life jacket, fastened', 'واسمع كلام القبطان قبل أن تتحرك.', 'And listen to the captain before you move about.'];
 
 const GUIDES = {
+  game: [['اتبع الطيور وارمِ الصنارة', 'Follow the gulls and cast', 'الكبير في السلة، والصغير يرجع إلى البحر ليكبر.', 'Large fish go in the basket. Young ones go back to grow.'], ['صُفّ القارب وانزل إلى السوق', 'Park the boat and walk to the market', 'بِع سمكك، واحكِ مع الناس، واسمع حكايات العقبة.', 'Sell your catch, talk to people and hear Aqaba’s stories.'], ['افتح الخريطة واغطس في المحمية', 'Open the map and dive in the reserve', 'تعرّف على أسماء المرجان من دون أن تلمسه. الصيد هناك ممنوع.', 'Learn the names of the corals without touching them. Fishing is banned there.']],
   dive: [TOUCH, ['ابقَ أفقياً وارفع زعنفتيك', 'Stay level and keep your fins up', 'الزعنفة تكسر المرجان، والرمل الذي تثيره يخنقه.', 'Fins break coral, and the sand they stir up smothers it.'], ['اضبط طفوك فوق الرمل أولاً', 'Get your buoyancy right over sand first', 'ثم اقترب من الشعاب ببطء مع المرشد.', 'Then approach the reef slowly with your guide.'], ['صوّر عن بعد متر', 'Take photos from a metre away', 'ولا تستند إلى شيء لتثبت الكاميرا.', 'Never lean on anything to steady the camera.']],
   snorkel: [TOUCH, ['ابقَ عائماً ولا تقف في الضحل', 'Keep floating, do not stand in the shallows', 'إذا تعبت فقف على الرمل فقط.', 'If you are tired, stand on sand only.'], FEED, SUN],
   boat: [JACKET, BUOY, ['خفّف السرعة قرب الشاطئ والسباحين', 'Slow down near the shore and swimmers', 'وابتعد عن مناطق الغوص.', 'And keep away from dive areas.'], LITTER],
@@ -22,5 +23,5 @@ const KIND = { 'reef-dive': 'dive', 'dive-lesson': 'dive', buoyancy: 'dive', 'ma
 
 export const guideFor = (e) => GUIDES[KIND[e.activity] ?? (e.is_marine ? 'snorkel' : 'land')];
 export const guideList = (items) => h('ol', { class: 'guide' }, items.map(([ar, en, whyAr, whyEn]) => h('li', null, h('b', null, t(ar, en)), h('span', null, t(whyAr, whyEn)))));
-export const simGuide = (name) => guideList({ dive: GUIDES.dive, fishing: GUIDES.fishing, cruise: GUIDES.boat }[name].slice(0, 3));
+export const simGuide = (name) => guideList({ dive: GUIDES.dive, game: GUIDES.game, cruise: GUIDES.boat }[name].slice(0, 3));
 export const guideBox = (e, title = t('قبل ما تروح', 'Before you go')) => h('section', { class: 'guide-box', id: 'before' }, h('h2', null, icon('eye'), title), guideList(guideFor(e)));

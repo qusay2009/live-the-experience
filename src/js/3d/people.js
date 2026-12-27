@@ -5,17 +5,19 @@ import { solid, wet } from './water.js';
 
 // Real human figures (Microsoft Rocketbox avatars, MIT licence, see /3d/people/LICENSE.txt) and the poses they take here.
 // Poses are given in the person's own space, in metres: x to their left, y up, z the way they face.
+const HAIR = ['visitor', 'merchant', 'shopkeeper', 'cook'];
 const V = (x, y, z) => new Vector3(x, y, z), CM = 100, SIDES = { L: 1, R: -1 };
 const texture = async (file, color = true) => { const m = await new TextureLoader().loadAsync(`/3d/people/${file}.webp`); if (color) m.colorSpace = SRGBColorSpace; m.anisotropy = 4; return m; };
 
 export async function loadPerson(name) {
-  const [gltf, body, head, bumps, hair] = await Promise.all([new GLTFLoader().loadAsync(`/3d/people/${name}.glb`), texture(`${name}-body`), texture(`${name}-head`), texture(`${name}-normal`, false), name === 'visitor' && texture('visitor-hair')]);
+  const [gltf, body, head, bumps, hair, cloth] = await Promise.all([new GLTFLoader().loadAsync(`/3d/people/${name}.glb`), texture(`${name}-body`), texture(`${name}-head`), texture(`${name}-normal`, false), HAIR.includes(name) && texture(`${name}-hair`), name === 'elder' && texture('elder-cloth')]);
   const root = new Group(), space = new Group(), bones = {}, byLook = new Map(); let first;
   gltf.scene.traverse((o) => { if (o.isBone) bones[o.name.replace('Bip01_', '')] = o; if (o.isSkinnedMesh) { first ??= o; const k = o.material.name.split('_').pop(); byLook.set(k, [...(byLook.get(k) ?? []), o.geometry]); } });
   const holder = first.parent.isGroup && first.parent.children.every((o) => o.isSkinnedMesh) ? first.parent : null, looks = {
     body: new MeshStandardMaterial({ color: new Color().setScalar(name === 'diver' ? 1.9 : 1), map: body, normalMap: bumps, roughness: name === 'diver' ? 0.55 : 0.82, envMapIntensity: 0.6 }),
     head: new MeshStandardMaterial({ map: head, roughness: 0.62, envMapIntensity: 0.5 }),
-    opacity: new MeshStandardMaterial({ map: hair || null, alphaTest: 0.4, side: DoubleSide, roughness: 0.7 }) };
+    opacity: new MeshStandardMaterial({ map: hair || null, alphaTest: 0.4, side: DoubleSide, roughness: 0.7 }),
+    keffiyeh: new MeshStandardMaterial({ map: cloth || null, side: DoubleSide, roughness: 0.9, envMapIntensity: 0.4 }) };
   const skins = [...byLook].map(([k, list]) => { const m = new SkinnedMesh(list.length > 1 ? mergeGeometries(list) : list[0], wet(looks[k], { caustic: 0.6 })); m.bind(first.skeleton, first.bindMatrix); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.name = k; return m; });
   if (holder) { holder.clear(); holder.add(...skins); } else { const p = first.parent; p.remove(first); skins.forEach((m) => { m.position.copy(first.position); m.quaternion.copy(first.quaternion); m.scale.copy(first.scale); p.add(m); }); }
   space.add(gltf.scene); space.scale.setScalar(1 / CM); space.rotation.y = Math.PI; root.add(space);
@@ -61,14 +63,31 @@ export function stand(p, { sway = 0, bend = 0.1, wide = 0.12 } = {}) {
   for (const s of ['L', 'R']) p.leg(s, V(SIDES[s] * wide - sway * 0.2, -1, bend * 1.2), V(SIDES[s] * wide * 0.4 - sway * 0.2, -1, -bend * 1.5), V(SIDES[s] * 0.25, -0.55, 0.85));
 }
 
+// Walking: `phase` runs with the distance covered, `k` 0..1 is how fast.
+export function walk(p, phase, k, t = 0) {
+  if (k < 0.04) { stand(p, { bend: 0.06, wide: 0.1, sway: Math.sin(t * 0.9) * 0.03 }); arms(p, Math.sin(t * 1.1) * 0.02); return; }
+  p.reset(); p.lift(0.9 - 0.035 * k + Math.abs(Math.cos(phase)) * 0.03 * k); p.turn('Spine', 0.07 * k + 0.03, 0, 0); p.turn('Spine1', 0, Math.sin(phase) * 0.12 * k, 0); p.turn('Neck', -0.05, 0, 0);
+  for (const s of ['L', 'R']) { const a = phase + (s === 'L' ? 0 : Math.PI), swing = Math.sin(a) * 0.52 * k, up = Math.max(0, Math.cos(a)) * k; p.leg(s, V(SIDES[s] * 0.05, -1, swing + up * 0.25), V(SIDES[s] * 0.02, -1, swing - up * 1.0 - 0.08), V(SIDES[s] * 0.15, -0.55 - up * 0.3, 0.85)); }
+  arms(p, 0, Math.sin(phase) * 0.34 * k);
+}
+export function arms(p, sway = 0, swing = 0) { for (const s of ['L', 'R']) { const k = SIDES[s]; p.reach(s, V(k * (0.27 + sway), 0.86, 0.06 - swing * k), V(k * 0.6, 0, -1)); p.hand(s, V(k * -0.05, -1, 0.12), V(-k * 0.4, 0, 1)); p.curl(s, 0.35); } }
+export function clap(p, t, base = 1.22) { const beat = Math.abs(Math.sin(t * 5.6)) * 0.13 + 0.035; for (const s of ['L', 'R']) { const k = SIDES[s]; p.reach(s, V(k * beat, base, 0.36), V(k, -0.7, 0)); p.hand(s, V(-k * 0.3, 0.6, 0.8), V(-k * 0.3, 0.9, -0.4)); p.curl(s, 0.08); } p.turn('Head', Math.sin(t * 5.6) * 0.06, Math.sin(t * 0.8) * 0.2, 0); }
+// Our own simple celebration dance: knees on the beat, shoulders rolling, arms raised or clapping. It does not copy one traditional dance.
+export function dance(p, t) {
+  const b = t * 5.6, dip = Math.abs(Math.sin(b / 2)), side = Math.sin(b / 2), part = Math.floor(t / 4) % 3; p.reset(); p.lift(0.86 - dip * 0.055, 0, side * 0.045); p.turn('Pelvis', 0, side * 0.16, side * 0.05); p.turn('Spine', 0.05, -side * 0.12, -side * 0.10); p.turn('Spine2', 0, Math.sin(b) * 0.12, side * 0.06); p.turn('Neck', -0.04, 0, side * 0.06);
+  for (const s of ['L', 'R']) { const k = SIDES[s], kick = Math.max(0, k * side) * 0.42; p.leg(s, V(k * 0.12 - side * 0.05, -1, 0.2 + dip * 0.2 + kick), V(k * 0.04 - side * 0.05, -1, -0.22 - dip * 0.24 - kick * 0.9), V(k * 0.3, -0.55, 0.85)); }
+  if (part === 1) { clap(p, t, 1.42); return; }
+  for (const s of ['L', 'R']) { const k = SIDES[s], w = Math.sin(b + (k > 0 ? 0 : 1.6)); if (part === 0) { p.reach(s, V(k * (0.46 + w * 0.05), 1.62 + w * 0.10, 0.2), V(k, -0.8, -0.1)); p.hand(s, V(-k * (0.3 + w * 0.3), 1, 0.2), V(-k * 0.5, 0.2, -0.8)); } else { p.reach(s, k > 0 ? V(0.5, 1.72 + w * 0.08, 0.12) : V(-0.24, 1.02, 0.1), V(k, -0.5, -0.4)); p.hand(s, k > 0 ? V(-0.2 + w * 0.3, 1, 0.1) : V(0.7, -0.4, 0.5), V(-k * 0.4, 0.3, -0.8)); } p.curl(s, 0.12); }
+}
+
 // The captain at the tiller and, if wanted, the visitor on the middle bench. Both ride with the boat.
 export async function makeCrew(boat, floor, { visitor = true } = {}) {
   const [captain, guest] = await Promise.all([loadPerson('captain'), visitor && loadPerson('visitor')]), crew = { captain, guest };
   captain.root.position.set(0.47, floor, 2.16); boat.add(captain.root); if (guest) { guest.root.position.set(-0.3, floor, 0.5); boat.add(guest.root); }
   // turn: -1..1 steering, lean: how hard the boat pulls, look: where the visitor's head points
-  crew.tick = (t, { turn = 0, lean = 0, look = 0, wave = 0 } = {}) => {
+  crew.tick = (t, { turn = 0, lean = 0, look = 0, wave = 0, alone = false, music = 0 } = {}) => {
     sit(captain, 0.36, { lean: 0.1 + lean * 0.1 }); captain.turn('Spine2', 0, 0.12, 0); captain.turn('Head', 0.02, turn * 0.5 + Math.sin(t * 0.4) * 0.12, 0); captain.reach('L', V(0.42 - turn * 0.1, 0.9, -0.36), V(0.8, 0.2, -0.8)); captain.hand('L', V(-0.5, -0.15, -0.8), V(-0.6, 0.6, 0.4)); captain.curl('L', 1.15); captain.reach('R', V(-0.2, 0.55, 0.36), V(-1, 0, -0.3)); captain.hand('R', V(0.1, -0.35, 1), V(0.8, 0.4, 0)); captain.curl('R', 0.35);
-    if (!guest) return; sit(guest, 0.38, { lean: 0.05 + lean * 0.12 + Math.sin(t * 1.3) * 0.01 }); guest.turn('Head', 0, look, 0); guest.reach('L', V(0.24, 0.56, 0.36), V(1, 0, -0.3)); guest.hand('L', V(-0.1, -0.35, 1), V(-0.8, 0.4, 0)); guest.curl('L', 0.35);
+    if (music) clap(captain, t, 0.98); if (!guest || alone) return; sit(guest, 0.38, { lean: 0.05 + lean * 0.12 + Math.sin(t * 1.3) * 0.01 }); guest.turn('Head', 0, look, 0); guest.reach('L', V(0.24, 0.56, 0.36), V(1, 0, -0.3)); guest.hand('L', V(-0.1, -0.35, 1), V(-0.8, 0.4, 0)); guest.curl('L', 0.35);
     if (wave) { guest.reach('R', V(-0.42 + Math.sin(t * 7) * 0.09, 1.62, 0.22), V(-1, -0.6, 0)); guest.hand('R', V(Math.sin(t * 7) * 0.35, 1, 0.1), V(0.9, 0, -0.3)); guest.curl('R', 0.08); } else { guest.reach('R', V(-0.24, 0.56, 0.36), V(-1, 0, -0.3)); guest.hand('R', V(0.1, -0.35, 1), V(0.8, 0.4, 0)); guest.curl('R', 0.35); }
   };
   crew.tick(0); return crew;

@@ -13,6 +13,7 @@ export async function idleScene(canvas, { onSurface } = {}) {
   const side = document.dir === 'rtl' && innerWidth > 760 ? -1 : 1; // the boat floats beside the headline, not behind it
   boat.position.set(innerWidth > 760 ? side * 2.9 - 0.4 : -1.2, 0, -9.4);
   if (innerWidth <= 760) ABOVE.pitch = -0.13; // phones: lift the horizon above the text
+  world.land.userData.moveShore(innerWidth > 760 ? side * 90 : 4, innerWidth > 760 ? -150 : -190);
   boat.rotation.y = 0.95 * side; camera.rotation.order = 'YXZ';
   let from = ABOVE, to = ABOVE, k = 1, leap = null, crew = null;
   makeCrew(boat, FLOOR).then((c) => { crew = c; }).catch(() => {}); // people come aboard when they have loaded; the scene does not wait

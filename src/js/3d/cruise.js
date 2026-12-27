@@ -9,7 +9,7 @@ import { paint } from './textures.js';
 import { t } from '../lib/core.js';
 
 function buoy(color) { const g = new Group(), b = new Mesh(new SphereGeometry(0.42, 22, 14), solid(color, { roughness: 0.35 })), top = new Mesh(new CylinderGeometry(0.05, 0.05, 0.7, 8), solid('#20262b')); top.position.y = 0.6; g.add(b, top); return g; }
-function litter(i) { // bottles, a bag, a can: what really floats here
+export function litter(i) { // bottles, a bag, a can: what really floats here
   const g = new Group(), kind = i % 3, m = solid(['#cfe9f2', '#f4f7f8', '#d8402c'][kind], { roughness: 0.25, transparent: kind < 2, opacity: kind < 2 ? 0.75 : 1 });
   if (kind === 1) { const b = new Mesh(new SphereGeometry(0.26, 14, 9), m); b.scale.set(1.4, 0.32, 1); g.add(b); } else { const b = new Mesh(new CylinderGeometry(0.11, 0.11, kind ? 0.3 : 0.44, 16), m); b.rotation.z = 1.5; g.add(b); if (!kind) { const n = new Mesh(new CylinderGeometry(0.035, 0.1, 0.12, 12), m), c = new Mesh(new CylinderGeometry(0.045, 0.045, 0.05, 12), solid('#2368a8')); n.rotation.z = c.rotation.z = -1.57; n.position.x = 0.28; c.position.x = 0.36; g.add(n, c); } }
   g.scale.setScalar(1.5); return g;

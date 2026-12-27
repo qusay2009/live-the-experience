@@ -11,6 +11,8 @@ export const CSP = [
   "manifest-src 'self'",
   "form-action 'self'",
   "base-uri 'none'",
+  // YouTube's no-cookie player: loaded only after a visitor picks a song in the game.
+  'frame-src https://www.youtube-nocookie.com',
   "frame-ancestors 'none'",
   "object-src 'none'",
 ].join('; ');

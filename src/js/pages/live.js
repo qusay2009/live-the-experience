@@ -2,7 +2,7 @@ import { simGuide } from '../lib/guide.js';
 import { $, $$, api, fmtDate, fmtTime, h, icon, jod, link, t, toast } from '../lib/core.js';
 
 const SIMS = {
-  fishing: { title: ['رحلة صيد', 'Fishing trip'], slug: 'fishing-with-locals', q: ['صيد', 'fishing'], load: () => import('../3d/fishing.js').then((m) => m.fishing) },
+  game: { title: ['صيّاد العقبة', 'Aqaba Fisher'], slug: 'fishing-with-locals', q: ['صيد', 'fishing'], load: () => import('../3d/game.js').then((m) => m.game) },
   dive: { title: ['غطسة بين المرجان', 'Reef dive'], slug: 'coral-reef-dive', also: ['first-dive-lesson', 'لم تغص من قبل؟ ابدأ مع مدرب', 'Never dived? Start with an instructor'], q: ['غوص', 'dive'], load: () => import('../3d/dive.js').then((m) => m.dive) },
   cruise: { title: ['قيادة القارب', 'Drive the boat'], slug: 'glass-boat-trip', q: ['قارب', 'boat'], load: () => import('../3d/cruise.js').then((m) => m.cruise) },
 };
@@ -20,8 +20,9 @@ export default async function live({ calm }) {
     const { idleScene } = await import('../3d/hero.js'); if (world || pick.hidden) return;
     const w = await idleScene(canvas()); if (pick.hidden) { w.dispose(); return; } world = w; world.start(); stage.classList.add('on');
   };
-  async function play(name) {
-    const s = SIMS[name]; if (!s || busy.hidden === false) return;
+  async function play(which) {
+    const name = which === 'fishing' ? 'game' : which, s = SIMS[name]; // older links say "fishing"
+    if (!s || busy.hidden === false) return;
     busy.hidden = false; pick.hidden = true;
     const [{ createWorld }, { makeSound }, begin] = await Promise.all([import('../3d/world.js'), import('../3d/sound.js'), s.load(), wait(60)]);
     clear(); history.replaceState(null, '', `${location.pathname}?try=${name}`);
@@ -41,10 +42,10 @@ export default async function live({ calm }) {
       items, air, frame, compass, say, h('div', { class: 'hud-low' }, pads, h('div', { class: 'hud-act' }, meter, main)), sheet);
     const hold = (btn, on) => { const set = (x) => (e) => { if (e.type === 'pointerdown') { e.preventDefault(); btn.focus({ preventScroll: true }); btn.setPointerCapture(e.pointerId); } btn.classList.toggle('down', x); on(x); }; btn.addEventListener('pointerdown', set(true)); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(k, set(false));
       btn.addEventListener('keydown', (e) => { if (['Space', 'Enter'].includes(e.code)) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) { btn.classList.add('down'); on(true); } } }); btn.addEventListener('keyup', (e) => { if (['Space', 'Enter'].includes(e.code)) { e.preventDefault(); e.stopPropagation(); btn.classList.remove('down'); on(false); } }); btn.addEventListener('contextmenu', (e) => e.preventDefault()); };
-    const open = (...body) => { sheet.replaceChildren(...body.filter((x) => x instanceof Node)); sheet.hidden = false; $('button, a', sheet)?.focus({ preventScroll: true }); };
+    const open = (...body) => { sheet.replaceChildren(...body.filter((x) => x instanceof Node)); sheet.hidden = false; $('button:not(.icon-btn), a', sheet)?.focus({ preventScroll: true }); };
     let photoTimer;
     const self = {
-      el, focusMain: () => main.focus({ preventScroll: true }), busy: () => !sheet.hidden,
+      el, open, close() { sheet.hidden = true; self.focusMain(); }, go: (n) => play(n).catch(broken), focusMain: () => main.focus({ preventScroll: true }), busy: () => !sheet.hidden,
       brief(which) { open(h('h2', null, t('قبل أن تبدأ', 'Before you start')), simGuide(which), h('div', { class: 'actions' }, h('button', { class: 'btn btn-coral', type: 'button', onclick: () => { sheet.hidden = true; self.focusMain(); } }, t('فهمت، ابدأ', 'Got it, start')))); },
       bind(game) { hold(main, (on) => (on ? game.press() : game.release())); const space = (on) => (e) => { if (e.code !== 'Space' || e.repeat || !sheet.hidden || e.target.closest?.('button,a,input,select,textarea')) return; e.preventDefault(); on ? game.press() : game.release(); }; el.keys = [space(true), space(false)]; addEventListener('keydown', el.keys[0]); addEventListener('keyup', el.keys[1]); const stop = game.stop; game.stop = () => { removeEventListener('keydown', el.keys[0]); removeEventListener('keyup', el.keys[1]); clearTimeout(photoTimer); stop(); }; },
       say(text, kind = '') { if (say.textContent !== text) say.textContent = text; say.className = `hud-say ${kind}`; }, main(label, mode = '') { if (main.textContent !== label) main.textContent = label; const c = `hud-main ${mode} ${main.classList.contains('down') ? 'down' : ''}`; if (main.className !== c) main.className = c; },
@@ -52,12 +53,12 @@ export default async function live({ calm }) {
       list(rows) { items.hidden = false; items.replaceChildren(...rows.map(([label, done]) => h('li', { class: done ? 'done' : '' }, done ? icon('check') : h('i', { 'aria-hidden': 'true' }), label))); }, frame(on) { frame.hidden = !on; }, frameAt(x, y, locked) { frame.style.transform = `translate(${((x + 1) / 2) * el.clientWidth}px, ${((1 - y) / 2) * el.clientHeight}px) translate(-50%, -50%) scale(${locked ? 1 : 0.7})`; }, focus(label, done) { frame.classList.toggle('lock', Boolean(label) && !done); focus.textContent = label ? `${label}${done ? ' ✓' : ''}` : ''; },
       compass(angle, label) { compass.hidden = angle === null; if (angle !== null) { arrow.style.transform = `rotate(${angle}rad)`; if (way.textContent !== label) way.textContent = label; } },
       pads(rows) { pads.replaceChildren(...rows.map(([label, on, cls = '']) => { const b = h('button', { type: 'button', class: cls }, label); hold(b, on); return b; })); },
-      card(title, text, buttons, latin) { open(h('h2', null, title), latin && h('p', { class: 'latin', lang: 'la', dir: 'ltr' }, latin), h('p', null, text), h('div', { class: 'actions' }, buttons.map(([label, fn, first]) => h('button', { class: `btn ${first ? 'btn-coral' : 'btn-glass'}`, type: 'button', onclick: () => { const keep = sheet.firstChild; fn(); if (!first && sheet.firstChild === keep && sim.debug?.state === 'card') return; if (sheet.firstChild === keep) { sheet.hidden = true; self.focusMain(); } } }, label)))); },
+      card(title, text, buttons, latin) { open(h('h2', null, title), latin && h('p', { class: 'latin', lang: 'la', dir: 'ltr' }, latin), h('p', null, ...[text].flat()), h('div', { class: 'actions' }, buttons.map(([label, fn, first]) => h('button', { class: `btn ${first ? 'btn-coral' : 'btn-glass'}`, type: 'button', onclick: () => { const keep = sheet.firstChild; fn(); if (!first && sheet.firstChild === keep && sim.debug?.state === 'card') return; if (sheet.firstChild === keep) { sheet.hidden = true; self.focusMain(); } } }, label)))); },
       photo(src, title, text, latin) { clearTimeout(photoTimer); const card = h('figure', { class: 'hud-photo' }, h('img', { src, alt: title, width: 150, height: 150 }), h('figcaption', null, h('b', null, title), h('small', { lang: 'la', dir: 'ltr' }, latin), h('span', null, text))); $('.hud-photo', el)?.remove(); el.append(card); photoTimer = setTimeout(() => card.remove(), 6500); },
       finish({ title, text, photos = [] }) {
         self.say(''); self.main('', 'gone'); self.meter(null); pads.replaceChildren(); compass.hidden = frame.hidden = true; $('.hud-photo', el)?.remove(); world.sound.good();
         const offer = h('div', { class: 'offer' }, h('div', { class: 'skeleton sk-line' }));
-        open(h('h2', null, title), h('p', null, text), photos.length && h('div', { class: 'album' }, photos.map((p, i) => h('a', { href: p.src, download: `aqaba-dive-${i + 1}.jpg`, title: t('حفظ الصورة', 'Save photo') }, h('img', { src: p.src, alt: p.name, width: 120, height: 120 }), h('span', null, p.name)))), offer, h('div', { class: 'actions' }, h('button', { class: 'btn btn-glass btn-small', type: 'button', onclick: () => play(name) }, t('العب مرة ثانية', 'Play again')), h('button', { class: 'btn btn-glass btn-small', type: 'button', onclick: menu }, t('جرّب محاكاة أخرى', 'Try another'))));
+        open(h('h2', null, title), h('p', null, text), photos.length && h('div', { class: 'album' }, photos.map((p, i) => h('a', { href: p.src, download: `aqaba-dive-${i + 1}.jpg`, title: t('حفظ الصورة', 'Save photo') }, h('img', { src: p.src, alt: p.name, width: 120, height: 120 }), h('span', null, p.name)))), offer, h('div', { class: 'actions' }, h('button', { class: 'btn btn-glass btn-small', type: 'button', onclick: () => play(name) }, t('مرة ثانية', 'Again')), h('button', { class: 'btn btn-glass btn-small', type: 'button', onclick: () => self.go('game') }, t('إلى لعبة صيّاد العقبة', 'To the Aqaba Fisher game')), h('button', { class: 'btn btn-glass btn-small', type: 'button', onclick: menu }, t('القائمة', 'Menu'))));
         bookable(s, offer);
       },
     };
@@ -66,11 +67,11 @@ export default async function live({ calm }) {
 
   $$('[data-sim]').forEach((b) => b.addEventListener('click', () => play(b.dataset.sim).catch(broken)));
   function broken(e) { busy.hidden = true; clear(); pick.hidden = false; toast(t('تعذّر تشغيل المشهد على هذا الجهاز. يمكنك الحجز مباشرة.', 'The scene could not start on this device. You can still book directly.'), true); throw e; }
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && sim) menu(); });
+  addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !sim) return; const x = $('.hud-sheet:not([hidden]) .gs-top .icon-btn'); x ? x.click() : menu(); });
   document.addEventListener('visibilitychange', () => { if (!world) return; document.hidden ? world.stop() : world.start(); });
   if (!canRun()) { $$('[data-sim]').forEach((b) => { const s = SIMS[b.dataset.sim]; b.replaceWith(h('a', { href: link(`/experiences/${s.slug}`) }, [...b.childNodes])); }); $('.lead', pick).textContent = t('متصفحك لا يدعم الرسوم ثلاثية الأبعاد، لكن التجارب الحقيقية متاحة للحجز.', 'Your browser does not support 3D graphics, but the real experiences are open for booking.'); return; }
   const wanted = new URLSearchParams(location.search).get('try');
-  if (SIMS[wanted]) play(wanted).catch(broken); else menu().catch(broken);
+  if (SIMS[wanted] || wanted === 'fishing') play(wanted).catch(broken); else menu().catch(broken);
 }
 
 // The real trip behind a simulation: its price, the next free time and a button that opens the calendar.

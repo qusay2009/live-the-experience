@@ -1,9 +1,9 @@
-import { BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, Matrix4, Mesh, MeshStandardMaterial, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import { BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, Matrix4, Mesh, MeshStandardMaterial, ShaderMaterial, SphereGeometry, Vector2, Vector3 } from 'three';
 import { caustics, ripples } from './textures.js';
 
 // Shared by every material: one clock, one sun, one eye position.
 export const SUN = new Vector3(-0.84, 0.38, 0.2).normalize();
-export const uniforms = { uTime: { value: 0 }, uEye: { value: new Vector3() }, uSun: { value: SUN }, uRipple: { value: null }, uCaustic: { value: null }, uCrust: { value: null }, uChop: { value: 1 }, uReef: { value: 1 }, uMirror: { value: null }, uMirrorAt: { value: new Matrix4() }, uMirrorOn: { value: 0 } };
+export const uniforms = { uTime: { value: 0 }, uEye: { value: new Vector3() }, uSun: { value: SUN }, uRipple: { value: null }, uCaustic: { value: null }, uCrust: { value: null }, uChop: { value: 1 }, uReef: { value: 1 }, uShore: { value: new Vector2() }, uMirror: { value: null }, uMirrorAt: { value: new Matrix4() }, uMirrorOn: { value: 0 } };
 
 // Where the sand meets the sea, west of the quay. The shader draws surf along the same line.
 export const shoreZ = (x) => -160 + 4 * Math.sin(x * 0.03) + 1.6 * Math.sin(x * 0.11);
@@ -104,7 +104,7 @@ export function makeOcean(low) {
     vertexShader: `uniform float uTime;uniform float uChop;varying vec3 vW;varying vec2 vS;
       void main(){vec4 w=modelMatrix*vec4(position,1.);vec2 p=w.xz;vec3 h=vec3(0.);float q;${glWaves}
         float far=1./(1.+length(position.xz)*.006);h*=uChop*far;w.y+=h.y;vW=w.xyz;vS=h.xz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader: `uniform float uTime;uniform vec3 uEye;uniform vec3 uSun;uniform sampler2D uRipple;uniform float uReef;uniform sampler2D uMirror;uniform mat4 uMirrorAt;uniform float uMirrorOn;varying vec3 vW;varying vec2 vS;${SKY}${WATER}
+    fragmentShader: `uniform float uTime;uniform vec3 uEye;uniform vec3 uSun;uniform sampler2D uRipple;uniform float uReef;uniform vec2 uShore;uniform sampler2D uMirror;uniform mat4 uMirrorAt;uniform float uMirrorOn;varying vec3 vW;varying vec2 vS;${SKY}${WATER}
       vec3 rip(vec2 p){return texture2D(uRipple,p).rgb*2.-1.;}
       void main(){
         vec3 toEye=uEye-vW;float d=length(toEye);vec3 V=toEye/d;vec2 p=vW.xz;
@@ -116,7 +116,7 @@ export function makeOcean(low) {
           float F=.02+.98*pow(1.-max(dot(N,V),0.),5.);
           vec3 R=reflect(-V,N);R.y=abs(R.y)+.13;R=normalize(R);
           float up=max(dot(N,V),0.);
-          float sandZ=-160.+4.*sin(p.x*.03)+1.6*sin(p.x*.11),beach=(1.-smoothstep(-56.,-48.,p.x)),coast=(1.-smoothstep(-150.,-84.,p.y+f.z*14.))*smoothstep(700.,300.,abs(p.x));
+          vec2 q=p-uShore;float sandZ=-160.+4.*sin(q.x*.03)+1.6*sin(q.x*.11),beach=(1.-smoothstep(-56.,-48.,q.x)),coast=(1.-smoothstep(-150.,-84.,q.y+f.z*14.))*smoothstep(700.,300.,abs(q.x));
           vec3 water=mix(DEEP,SHALLOW,max(shoal*.85,coast*.62)+.08)+vec3(.0,.10,.10)*smoothstep(.0,.3,vW.y+b.z*.12)*(.3+shoal*.5);
           // the sun's road: a broad sheen, a hard core, and sparks where a ripple happens to face the light
           vec3 Rs=reflect(-V,normalize(vec3(-s.x*1.25,1.,-s.y*1.25)));float hit=max(dot(Rs,uSun),0.);vec3 z1=rip(p*1.7+vec2(uTime*.11,-uTime*.09)),z2=rip(p*.53-vec2(uTime*.05,uTime*.07));
@@ -125,8 +125,8 @@ export function makeOcean(low) {
           if(uMirrorOn>.5){vec4 m=uMirrorAt*vec4(vW.x,0.,vW.z,1.);vec2 uv=m.xy/m.w-s*vec2(.055,.16)*smoothstep(0.,14.,d);sky=mix(sky,texture2D(uMirror,clamp(uv,.002,.998)).rgb,.92);}
           c=mix(water,sky,min(1.,F*1.05))+vec3(1.,.82,.55)*glint;
           float foam=smoothstep(.42,.75,a.z+e.z*.7+vW.y*1.1)*.10/(1.+d*.012);
-          float surf=p.y-sandZ;foam+=beach*(smoothstep(5.,0.,surf+sin(uTime*.7+p.x*.05)*1.6+e.z*2.)*smoothstep(-1.2,.6,b.z+a.z*.8+.35)*.8);
-          float quay=smoothstep(-144.,-149.6,p.y)*(1.-beach);foam+=quay*smoothstep(.1,.8,a.z+e.z)*.28;c+=foam;
+          float surf=q.y-sandZ;foam+=beach*(smoothstep(5.,0.,surf+sin(uTime*.7+q.x*.05)*1.6+e.z*2.)*smoothstep(-1.2,.6,b.z+a.z*.8+.35)*.8);
+          float quay=smoothstep(-144.,-149.6,q.y)*(1.-beach);foam+=quay*smoothstep(.1,.8,a.z+e.z)*.28;c+=foam;
           alpha=mix(1.,mix(1.,.30,shoal),smoothstep(.15,.65,up)*(1.-smoothstep(16.,48.,d)));
           alpha=max(alpha,F);
           c=mix(c,vec3(.36,.52,.66),(1.-exp(-d*.0007))*.4);

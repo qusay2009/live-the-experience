@@ -38,7 +38,7 @@ export async function createWorld(canvas, { boat: withBoat = true, fish: withFis
   const world = { renderer, scene, camera, ocean, reef, low, time: 0, shoals: [], scare: null, onTick: null, under: false };
 
   if (withBoat) { await document.fonts?.load('900 40px "Cairo Variable"', 'أبو الليل قصي الرياطي').catch(() => {}); world.boat = makeBoat(); scene.add(world.boat); world.focus = world.boat.position; world.wake = makeWake(scene); }
-  world.moored = mooredBoats(land, low ? [[-70, -146, 0.5], [-96, -143, -0.4], [-128, -147, 0.9]] : [[-70, -146, 0.5], [-88, -141, -0.4], [-112, -147, 0.9], [-139, -143, 0.1], [-171, -145, -0.7], [JETTY.x + 3.4, -124, 0.03], [JETTY.x + 3.4, -134, 3.1]]);
+  world.land = land; world.moored = mooredBoats(land.userData.plaza, low ? [[-70, -146, 0.5], [-96, -143, -0.4], [-128, -147, 0.9]] : [[-70, -146, 0.5], [-88, -141, -0.4], [-112, -147, 0.9], [-139, -143, 0.1], [-171, -145, -0.7], [JETTY.x + 3.4, -124, 0.03], [JETTY.x + 3.4, -134, 3.1]]);
   if (withFish) {
     const n = low ? 0.6 : 1, H = reef.userData.home;
     world.shoals = [

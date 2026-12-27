@@ -4,7 +4,7 @@ import { guideBox } from '../lib/guide.js';
 import { card, care, demo, favButton, picture, PRACTICES, rating, stars } from '../lib/cards.js';
 
 /* global __MAP_CSS__ */
-const TRY = { fishing: 'fishing', 'fisherman-day': 'fishing', 'reef-dive': 'dive', 'dive-lesson': 'dive', 'marine-life': 'dive', buoyancy: 'dive', 'boat-trip': 'cruise', 'launch-cruise': 'cruise', cleanup: 'cruise' }; // which simulation matches which activity
+const TRY = { fishing: 'game', 'fisherman-day': 'game', 'reef-dive': 'dive', 'dive-lesson': 'dive', 'marine-life': 'dive', buoyancy: 'dive', 'boat-trip': 'cruise', 'launch-cruise': 'cruise', cleanup: 'cruise' }; // which simulation matches which activity
 let settings = {};
 export default async function experience({ config }) {
   const root = $('#experience');

@@ -10,6 +10,16 @@
 | تعليمات الغوص والرسو والصيد: لا لمس ولا استناد، والطفو فوق الرمل أولاً، والعوّامات، وإعادة السمك الصغير بيد مبلولة | [هيئة الحاجز المرجاني العظيم](https://www.gbrmpa.gov.au/access/responsible-reef-practices) |
 | ضربات الزعانف تضر المرجان، والرمل المثار يخنقه | [Florida's Coral Reef](https://floridascoralreef.org/responsible-practices/diving-and-snorkeling) |
 | السارية: ارتفاعها 130 متراً، وعلمها 60 × 30 متراً | [Wikipedia](https://en.wikipedia.org/wiki/Aqaba_Flagpole) |
+| السمسمية: صنعها وأوتارها وأهلها، ورقصتا الرفيحي والعرضة | [التراث الثقافي غير المادي، الأردن](https://ich.gov.jo/sites/default/files/ndl_smsmy.pdf) |
+| يوم الصيّاد، والصيادية، وقوارب الخشب والزجاج، والتصدير قبل 1967 | [الجزيرة نت](https://www.aljazeera.net/history/2020/5/14/%D8%A7%D9%84%D8%B9%D9%82%D8%A8%D8%A9-%D9%85%D8%AF%D9%8A%D9%86%D8%A9-%D8%A7%D9%84%D8%B4%D8%A8%D9%83%D8%A9-%D9%88%D8%A7%D9%84%D8%A8%D8%AD%D8%A7%D8%B1) |
+| وقف صيد الأسماك المتوطنة من 1/1 إلى 30/4/2026، والمسموح التونة المهاجرة | [المملكة](https://www.almamlakatv.com/news/186721-سلطة-العقبة-تعلن-وقف-الصيد-في-خليج-حتى-نهاية-نيسان-2026) |
+| الأسماء المحلية: شعور، سيجان بيادي، سبلان، شرني، دغمة، حريد، عقامة | [Sea Around Us](https://www.seaaroundus.org/doc/publications/chapters/2012/Tesfamichael-Local-name.pdf) |
+| التونة تُسمى «الفتل» في العقبة، والسلطان إبراهيم والسيجان في السوق | [الرأي](https://alrai.com/article/624556) |
+| أجناس المرجان الستة | [Dafni](https://dafni.com/corals/species_list.htm) (المرجان الناعم Dendronephthya مذكور فيها دون موقع محدد) |
+| اللمس المتكرر يجعل الأكروبورا تنكمش وتفرز المخاط، والمتفرع أهش من الكتلي | [Frontiers in Marine Science 2021](https://www.frontiersin.org/articles/10.3389/fmars.2021.696298/full) |
+| مرجان النار يلسع، وليس مرجاناً حقيقياً | [DAN](https://dan.org/health-medicine/health-resources/diseases-conditions/fire-coral/) |
+| تاريخ القلعة، ومدينة أيلة | [Wikipedia](https://en.wikipedia.org/wiki/Aqaba_Fortress)، [Wikipedia](https://en.wikipedia.org/wiki/Ailah) |
+| خط ساحل الخليج الاحتياطي على خريطة اللعبة | Natural Earth (ملكية عامة) |
 | أسعار الدولار والريال والدرهم مقابل الدينار | أسعار الربط الرسمية: 0.709 دينار، و3.75 ريال، و3.6725 درهم للدولار |
 
 كل التجارب والأسعار والمواعيد والتقييمات والمبادرات أمثلة من إعداد فريق المشروع، وعليها علامة Demo. لا تمثل شركات حقيقية.

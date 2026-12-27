@@ -217,20 +217,34 @@ try {
     await guest.evaluate(() => { const w = window.lteWorld; w.stop(); w.start = () => {}; w.renderer.render = () => {}; window.steps = (n) => { for (let i = 0; i < n; i++) w.step(0.05); }; });
     assert.equal(await guest.locator('.hud-sheet .guide li').count(), 3, 'instructions come first'); await guest.getByRole('button', { name: 'Got it, start' }).click();
   };
-  await play('fishing');
-  const caught = await guest.evaluate(async () => {
-    const until = (state, max = 600) => { for (let i = 0; i < max && window.lteSim.debug.state !== state; i++) window.lteWorld.step(0.05); if (window.lteSim.debug.state !== state) throw new Error(`stuck in ${window.lteSim.debug.state}, wanted ${state}`); };
-    for (let n = 0; n < 3; n++) { until('aim'); window.lteSim.press(); for (let i = 0; i < 20; i++) window.lteWorld.step(0.05); window.lteSim.release(); until('bite'); window.lteSim.press(); window.lteSim.release(); window.lteSim.debug.reel(); window.lteSim.press(); until('card', 100); window.lteSim.release(); document.querySelector('.hud-sheet .btn-coral').click(); }
-    return document.querySelector('.hud-count').textContent;
-  });
-  assert.equal(caught, '3 of 3');
-  await guest.locator('.offer a.btn-coral').waitFor();
-  assert.match(await guest.locator('.offer a.btn-coral').getAttribute('href'), /fishing-with-locals\?book=1#book$/);
+  await guest.route('https://tile.openstreetmap.org/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg"/>' })); // the test needs no internet
+  await play('game');
+  const textOf = (sel) => guest.locator(sel).innerText(), press = (name) => guest.locator('.hud-sheet').getByRole('button', { name }).first().click();
+  const land = (fish) => guest.evaluate((f) => {
+    const until = (state, max = 700) => { for (let i = 0; i < max && window.lteSim.debug.state !== state; i++) window.lteWorld.step(0.05); if (window.lteSim.debug.state !== state) throw new Error(`stuck in ${window.lteSim.debug.state}, wanted ${state}`); };
+    const g = window.lteSim; if (g.debug.mode !== 'fish') { g.debug.put(20, 60, 0.6); window.steps(6); g.press(); g.release(); } until('aim'); g.press(); window.steps(20); g.release(); until('bite'); g.press(); g.release(); g.debug.angler.catch(f); g.debug.angler.reel(); g.press(); until('card', 100); g.release();
+  }, fish);
+  await land({ key: 'goat', cm: 14 }); assert.equal(await guest.locator('.hud-sheet .actions button').count(), 1, 'a young fish can only go back'); await press('Return it to the sea');
+  await land({ key: 'tuna', cm: 60 }); await press('Put it in the basket'); await land({ key: 'emperor', cm: 50 }); await press('Put it in the basket'); await land({ litter: true }); await press('Take it aboard');
+  assert.match(await textOf('.hud-count'), /Day 1 · 5 game dinars · 15 sea points/); say('fish: the young one returns, two go in the basket, litter comes aboard');
+  await guest.locator('.hud-pads .wide').click(); assert.equal(await guest.evaluate(() => window.lteSim.debug.mode), 'sail');
+  await guest.evaluate(() => { const g = window.lteSim; g.debug.berth(); window.steps(4); g.press(); window.steps(60); }); assert.equal(await guest.evaluate(() => window.lteSim.debug.mode), 'walk');
+  const visit = async (x, name) => { await guest.evaluate((at) => { window.lteSim.debug.step(at, -154.8); window.steps(12); window.lteSim.press(); window.steps(10); }, x); await guest.locator('.hud-sheet h2', { hasText: name }).waitFor(); }, bye = () => guest.locator('.gs-top .icon-btn').click();
+  await visit(87, 'Abu Salem'); await press('Sell fish'); assert.equal(await guest.locator('.gs-list li').count(), 2); await press(/Sell all/); assert.match(await textOf('.gs-say'), /Deal, 33 dinars/); await bye();
+  await visit(78, 'Hajj Ayed'); await press(/Tell me/); await press('2004'); await press('Tell it again'); await press('1917'); assert.match(await textOf('.gs-say'), /heritage stays alive/); await bye();
+  await visit(107, 'Umm Rashed'); await press('What do you need today?'); assert.match(await textOf('.gs-say'), /I want/); assert.match(await guest.locator('.gs-real').getAttribute('href'), /cooking-class$/); await bye();
+  await visit(97.5, 'Abu Talal'); await press('What is the simsimiyya?'); await bye(); await visit(117, 'Rami'); await press(/Medium basket/); assert.match(await textOf('.gs-say'), /Enjoy your medium basket/); await bye();
+  say('park, walk to the market, sell, hear a story, talk to everyone and buy a basket');
+  await guest.evaluate(() => { window.lteSim.debug.step(95.6, -112); window.steps(10); window.lteSim.press(); window.steps(4); }); assert.match(await textOf('.hud-count'), /Day 2/);
+  await guest.locator('.g-tools button', { hasText: 'Songs' }).click(); await press(/simsimiyya tune/); await guest.locator('.g-tools button', { hasText: 'Dance' }).click(); await guest.evaluate(() => window.steps(10)); assert.equal(await textOf('.hud-main'), 'Stop dancing');
+  await guest.evaluate(() => { window.lteSim.press(); }); await guest.locator('.g-tools .g-radar').click(); await guest.locator('.leaflet-marker-icon').first().waitFor(); assert.equal(await guest.locator('.leaflet-marker-icon').count(), 8);
+  await guest.locator('.gs-tabs button', { hasText: 'Aqaba Marine Reserve' }).click(); assert.match(await textOf('.gs-place'), /fishing is banned/i); await guest.goto(`${BASE}/en/live?frame&try=game`); await guest.waitForFunction(() => window.lteSim, null, { timeout: 60000 }); await guest.evaluate(() => window.lteWorld.stop()); assert.match(await textOf('.hud-count'), /Day 2/); say('songs, dancing, the map of Aqaba, and the game is still there after a reload');
   await play('dive');
   await guest.evaluate(() => { window.lteSim.debug.touch(); window.steps(90); });
   await guest.locator('.hud-sheet h2', { hasText: 'You touched the coral' }).waitFor(); await guest.getByRole('button', { name: 'I will back off and only look' }).click();
   await guest.evaluate(() => { for (const k of ['butterfly', 'clown', 'goldie', 'puffer', 'turtle']) { window.lteSim.debug.aim(k); window.steps(1); window.lteSim.press(); } });
-  assert.equal(await guest.locator('.hud-count').innerText(), '5 of 5');
+  assert.equal(await guest.locator('.hud-count').innerText(), '5 of 11');
+  for (const [k, name] of [['brain', 'Brain coral'], ['staghorn', 'Branching coral'], ['table', 'Table coral'], ['fire', 'Fire coral'], ['soft', 'Soft coral'], ['porites', 'Boulder coral']]) { await guest.evaluate((x) => window.lteSim.debug.learn(x), k); await guest.locator('.hud-sheet h2', { hasText: name }).waitFor(); assert.match(await textOf('.hud-sheet'), /Does touching harm it\? Yes/); await press('Got it'); }
   await guest.locator('.hud-sheet p', { hasText: 'Your coral care: 75%' }).waitFor({ timeout: 15000 });
   say('touching the coral in the dive shows what a touch does, and counts');
   await play('cruise');
@@ -240,7 +254,7 @@ try {
   await guest.locator('.hud-sheet h2', { hasText: 'flagpole' }).waitFor(); await guest.locator('.hud-sheet .btn-coral').click();
   await guest.evaluate(() => { window.steps(4); window.lteSim.debug.put('berth'); window.steps(6); window.lteSim.press(); window.steps(120); });
   await guest.locator('.offer').waitFor({ timeout: 15000 });
-  say('play the fishing, diving and boat simulations, each ends with a booking offer');
+  say('play the dive and the boat trip to the end, each ends with a booking offer');
 
   // Lockout is visible to the person
   const out = await (await browser.newContext({ locale: 'en-GB' })).newPage();
