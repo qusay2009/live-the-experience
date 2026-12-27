@@ -18,7 +18,7 @@ const EXPERIENCE = {
   lat: v.optional(v.num(29.2, 30.2)), lng: v.optional(v.num(34.8, 35.9)),
   min_people: v.int(1, 100), max_people: v.int(1, 100), min_age: v.optional(v.int(0, 99), 0),
   is_marine: v.bool, needs_certificate: v.optional(v.bool, false), instant_confirm: v.optional(v.bool, true),
-  safety_ar: lines, safety_en: lines, terms_ar: lines, terms_en: lines,
+  safety_ar: lines, safety_en: lines, terms_ar: lines, terms_en: lines, includes_ar: lines, includes_en: lines, bring_ar: lines, bring_en: lines,
   reef_practices: v.optional(v.list(v.oneOf('briefing', 'no_touch', 'mooring', 'small_groups', 'no_feeding', 'reef_safe_sunscreen', 'no_plastic', 'reports_damage'), 8), []),
 };
 function readExperience(body) {
@@ -29,7 +29,7 @@ function readExperience(body) {
   return e;
 }
 const slugify = (t) => t.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70) || 'experience';
-const OWN = 'id,slug,category_id,activity,title_ar,title_en,summary_ar,summary_en,description_ar,description_en,price_jod,duration_min,location_ar,location_en,lat,lng,min_people,max_people,min_age,is_marine,needs_certificate,instant_confirm,safety_ar,safety_en,terms_ar,terms_en,reef_practices,status,review_note,booking_count,rating_avg,rating_count,updated_at,images:experience_images(id,asset_key,storage_path,status,sort)';
+const OWN = 'id,slug,category_id,activity,title_ar,title_en,summary_ar,summary_en,description_ar,description_en,price_jod,duration_min,location_ar,location_en,lat,lng,min_people,max_people,min_age,is_marine,needs_certificate,instant_confirm,safety_ar,safety_en,terms_ar,terms_en,includes_ar,includes_en,bring_ar,bring_en,reef_practices,status,review_note,booking_count,rating_avg,rating_count,updated_at,images:experience_images(id,asset_key,storage_path,status,sort)';
 
 async function ownProviderId(d) {
   const [p] = await d.rpc('provider_private');
@@ -115,8 +115,8 @@ export const providerRoutes = {
 
   'GET /provider/bookings': async (ctx) => {
     const { d } = await provider(ctx);
-    const q = parse({ status: v.optional(v.oneOf('pending', 'confirmed', 'completed', 'cancelled')), page: v.optional(v.int(1, 500), 1) }, Object.fromEntries(ctx.url.searchParams));
-    return json(await d.rpc('provider_bookings', { p_status: q.status, p_page: q.page }));
+    const q = parse({ status: v.optional(v.oneOf('pending', 'confirmed', 'completed', 'cancelled')), page: v.optional(v.int(1, 500), 1), ref: v.optional(v.match(/^LTE-[A-Z0-9]{6,12}$/i)) }, Object.fromEntries(ctx.url.searchParams));
+    return json(await d.rpc('provider_bookings', { p_status: q.status, p_page: q.page, p_ref: q.ref }));
   },
   'POST /provider/bookings/:id': async (ctx, { id }) => {
     const { d } = await provider(ctx);

@@ -1,5 +1,6 @@
-import { $, api, empty, failed, h, skeletons, t } from '../lib/core.js';
-import { card } from '../lib/cards.js';
+import { $, api, empty, failed, h, pick, skeletons, store, t } from '../lib/core.js';
+import { card, picture } from '../lib/cards.js';
+import { recent, recentUrl } from '../lib/ticket.js';
 
 const FIELDS = ['q', 'category', 'place', 'date', 'people', 'min_price', 'max_price', 'sort', 'duration', 'reef'];
 export default async function experiences({ config }) {
@@ -47,4 +48,6 @@ export default async function experiences({ config }) {
   form.addEventListener('reset', () => setTimeout(() => { if (fixed) f.category.value = fixed; changed(); }));
   addEventListener('popstate', () => { page = fromUrl(); load({ push: false }); });
   load({ push: false });
+  const seen = recent(store).slice(0, 4);
+  if (seen.length > 1) $('.catalog').append(h('section', { class: 'recent' }, h('h2', null, t('شاهدتها مؤخراً', 'Recently viewed')), h('div', { class: 'recent-row' }, seen.map((x) => h('a', { href: recentUrl(x) }, picture(x.image, x.activity, { alt: '', sizes: '96px' }), h('span', null, pick(x, 'title')))))));
 }

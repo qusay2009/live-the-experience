@@ -54,6 +54,9 @@ test('providers are isolated from each other', async () => {
   assert.equal((await hostB.post(`/provider/experiences/${expA.id}/slots`, { starts_at: [new Date(Date.now() + 9e8).toISOString()], capacity: 3 })).status, 403);
   assert.equal((await hostB.call('DELETE', `/provider/slots/${expA.slot}`)).status, 404);
   assert.deepEqual((await hostB.get('/provider/bookings')).data.items, []);
+  assert.deepEqual((await hostB.get(`/provider/bookings?ref=${bookingAna.reference}`)).data.items, [], 'a ticket code opens nothing for another host');
+  assert.equal((await hostA.get(`/provider/bookings?ref=${bookingAna.reference.toLowerCase()}`)).data.items[0].id, bookingAna.id);
+  assert.equal((await hostA.get('/provider/bookings?ref=%27or1=1')).status, 400);
   assert.deepEqual(await rows(hostB, `bookings?provider_id=eq.${hostA.providerId}`), []);
   assert.equal((await rest(hostB, `providers?select=contact_phone&id=eq.${hostA.providerId}`)).status, 403, 'phone column is private');
   assert.equal((await hostB.call('PATCH', '/provider', { business_name: 'Mine', description: 'Changing only my own business page.', contact_phone: '+962 3 111 1111' })).status, 200);

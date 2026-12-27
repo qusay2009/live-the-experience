@@ -4,7 +4,9 @@ A bilingual platform for discovering and booking sea, nature and community exper
 
 Owner: Khalil Ashraf Khalil Al-Riyati. Developer: Qusay Ashraf Al-Riyati, qusayalrytai@gmail.com.
 
-Vanilla HTML, CSS and JavaScript; Supabase (Auth, Postgres, Storage); Cloudflare Pages (hosting, CDN, API). The Arabic [README.md](README.md) has more detail, and the guides in `docs/` are in Arabic.
+Visitors can play a 3D bay on the home page and three simulations (fishing, diving, boat) at `/live`, each ending in a booking.
+
+Vanilla HTML, CSS and JavaScript; Three.js, self-hosted; Supabase (Auth, Postgres, Storage); Cloudflare Pages (hosting, CDN, API). The Arabic [README.md](README.md) has more detail, and the guides in `docs/` are in Arabic.
 
 **Status.** Everything runs and is tested locally. Nothing has been deployed. Listings, reviews and initiatives are samples marked Demo. Payment is a demo mode. Production email, payment, hosting and legal review need your own accounts and decisions.
 

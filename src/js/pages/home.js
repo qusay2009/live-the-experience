@@ -44,12 +44,35 @@ function fill({ stats, reviews, activities }) {
 function hero(calm) {
   if (calm) return;
   const media = $('#hero-media');
+  sea(media);
   let queued = false;
   addEventListener('scroll', () => {
     if (queued || scrollY > innerHeight) return;
     queued = true;
     requestAnimationFrame(() => { media.style.translate = `0 ${Math.round(scrollY * 0.16)}px`; queued = false; });
   }, { passive: true });
+}
+
+// The living scene replaces the photo once the page is ready. The photo stays when 3D is missing or data saving is on.
+function sea(media) {
+  if (navigator.connection?.saveData) return;
+  const begin = async () => {
+    const { canRun } = await import('../3d/world.js');
+    if (!canRun()) return;
+    const { idleScene } = await import('../3d/hero.js');
+    const canvas = h('canvas', { class: 'stage-canvas', 'aria-hidden': 'true' }), btn = $('#dive'), box = $('#hero');
+    media.append(canvas);
+    let world;
+    try { world = await idleScene(canvas, { onSurface: (under) => { btn.setAttribute('aria-pressed', String(under)); $('span', btn).textContent = under ? t('اصعد إلى السطح', 'Back to the surface') : t('انزل تحت الماء', 'Dive under'); $('#hero-hint').textContent = under ? t('حرّك إصبعك أو المؤشر، والأسماك تتجاوب معك', 'Move your finger or mouse and the fish respond') : t('اسحب لتنظر حولك، والمس الماء', 'Drag to look around, touch the water'); } }); } catch (e) { canvas.remove(); throw e; }
+    let down = false, seen = true;
+    btn.addEventListener('click', () => { down = !down; world.dive(down); });
+    const go = () => (seen && !document.hidden ? world.start() : world.stop());
+    new IntersectionObserver(([x]) => { seen = x.isIntersecting; go(); }).observe(box);
+    document.addEventListener('visibilitychange', go);
+    box.classList.add('on'); $('#hero-play').hidden = false;
+  };
+  const soon = () => (window.requestIdleCallback ?? setTimeout)(begin, { timeout: 1500 });
+  if (document.readyState === 'complete') soon(); else addEventListener('load', soon, { once: true });
 }
 
 // The gauge on the side: how "deep" the visitor has scrolled.

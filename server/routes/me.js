@@ -5,7 +5,7 @@ import { limit } from '../lib/guard.js';
 import { sniff, stripMetadata } from '../lib/images.js';
 import { claims } from '../lib/session.js';
 
-const EXP = 'slug,title_ar,title_en,location_ar,location_en,duration_min,is_marine,images:experience_images(asset_key,storage_path,status)';
+const EXP = 'slug,title_ar,title_en,location_ar,location_en,lat,lng,duration_min,is_marine,is_demo,images:experience_images(asset_key,storage_path,status)';
 const today = () => new Date().toISOString();
 
 async function user(ctx, bucket = 'write') {

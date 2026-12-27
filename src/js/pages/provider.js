@@ -45,7 +45,8 @@ function dashboard(app, p) {
     app.replaceChildren(tabs([['overview', t('نظرة عامة', 'Overview')], ['experiences', t('تجاربي', 'My experiences')], ['bookings', t('الحجوزات', 'Bookings')], ['business', t('بيانات النشاط', 'Business details')]], k, show), body);
     try { await views[k](body); } catch (e) { body.replaceChildren(failed(e, () => show(k))); }
   };
-  show('overview');
+  const ref = new URLSearchParams(location.search).get('ref'); // opened from a guest's ticket code
+  show(ref ? 'bookings' : 'overview');
 
   async function overview(body) {
     const s = await api('/provider/stats');
@@ -66,13 +67,14 @@ function dashboard(app, p) {
         : [empty(t('أضف تجربتك الأولى، ثم صورها ومواعيدها، وأرسلها للمراجعة.', 'Add your first experience, then its photos and times, and send it for review.'))]));
   }
 
-  async function guestBookings(body, status = '', page = 1) {
-    const r = await api(`/provider/bookings?page=${page}${status ? `&status=${status}` : ''}`), again = () => guestBookings(body, status, page);
+  async function guestBookings(body, status = '', page = 1, code = ref ?? '') {
+    const r = await api(`/provider/bookings?page=${page}${status ? `&status=${status}` : ''}${code ? `&ref=${encodeURIComponent(code)}` : ''}`), again = () => guestBookings(body, status, page, code);
+    const find = h('form', { class: 'find', onsubmit: (ev) => { ev.preventDefault(); const x = ev.target.elements.ref.value.trim().toUpperCase(); if (x && !/^LTE-[A-Z0-9]{6,12}$/.test(x)) { toast(t('رقم الحجز يبدأ بـ LTE-', 'A booking reference starts with LTE-'), true); return; } guestBookings(body, '', 1, x); } }, h('label', null, t('رقم التذكرة', 'Ticket reference'), h('input', { name: 'ref', dir: 'ltr', maxlength: 16, placeholder: 'LTE-', value: code })), h('button', { class: 'btn btn-small' }, t('ابحث', 'Find')));
     const set = (b, s, msg) => async (ev) => { const btn = ev.currentTarget; if (s !== 'cancelled' || await confirmBox(t('إلغاء حجز الزائر؟', 'Cancel this guest’s booking?'), t('سيصله إشعار وتتحرر مقاعده.', 'They will be notified and their seats released.'), t('إلغاء الحجز', 'Cancel booking'))) act(btn, async () => { await api(`/provider/bookings/${b.id}`, { method: 'POST', body: { status: s } }); again(); }, msg); };
-    body.replaceChildren(h('label', { class: 'currency-pick' }, t('الحالة', 'Status'), h('select', { value: status, onchange: (e) => guestBookings(body, e.target.value) }, h('option', { value: '' }, t('الكل', 'All')), Object.entries(STATUS).map(([k, x]) => h('option', { value: k }, t(x[0], x[1]))))),
+    body.replaceChildren(find, h('label', { class: 'currency-pick' }, t('الحالة', 'Status'), h('select', { value: status, onchange: (e) => guestBookings(body, e.target.value, 1, '') }, h('option', { value: '' }, t('الكل', 'All')), Object.entries(STATUS).map(([k, x]) => h('option', { value: k }, t(x[0], x[1]))))),
       ...(r.items.length ? r.items.map((b) => h('article', { class: 'item' }, h('div', { class: 'row' }, h('div', null, h('h3', { dir: 'auto' }, b.customer ?? t('حساب محذوف', 'Deleted account')), h('p', { class: 'meta' }, h('span', null, pick(b, 'title')), h('span', null, `${fmtDate(b.starts_at)}${t('، ', ', ')}${fmtTime(b.starts_at)}`), h('span', null, people(b.participants)), h('span', null, jod(b.total_jod))), h('p', null, badge(STATUS, b.status), ' ', b.payment_status && badge(PAY, b.payment_status), ' ', h('small', { class: 'muted', dir: 'ltr' }, b.reference)), b.phone && h('p', null, h('a', { href: `tel:${b.phone.replace(/[^+\d]/g, '')}`, dir: 'ltr' }, b.phone)), b.notes && h('p', { class: 'note', dir: 'auto' }, b.notes)),
         h('div', { class: 'actions' }, b.status === 'pending' && h('button', { class: 'btn btn-small btn-coral', type: 'button', onclick: set(b, 'confirmed', t('تأكد الحجز', 'Booking confirmed')) }, t('تأكيد', 'Confirm')), b.status === 'confirmed' && new Date(b.starts_at) <= Date.now() && h('button', { class: 'btn btn-small', type: 'button', onclick: set(b, 'completed', t('سُجّل كمكتمل', 'Marked as completed')) }, t('اكتملت', 'Completed')), ['pending', 'confirmed'].includes(b.status) && h('button', { class: 'btn btn-small btn-danger', type: 'button', onclick: set(b, 'cancelled', t('أُلغي الحجز', 'Booking cancelled')) }, t('إلغاء', 'Cancel'))))))
-        : [empty(t('لا حجوزات هنا بعد.', 'No bookings here yet.'))]), pager(r, (n) => guestBookings(body, status, n)) || '');
+        : [empty(code ? t('لا حجز بهذا الرقم على تجاربك.', 'No booking with this reference on your experiences.') : t('لا حجوزات هنا بعد.', 'No bookings here yet.'))]), pager(r, (n) => guestBookings(body, status, n, code)) || '');
   }
   async function business(body) { body.replaceChildren(businessForm(p, async (x) => { await api('/provider', { method: 'PATCH', body: x }); Object.assign(p, x); toast(t('حُفظت التغييرات', 'Changes saved')); }, t('حفظ', 'Save'))); }
 }
@@ -87,6 +89,7 @@ function editor(e, done) {
     L('العنوان', 'Title', 'title', { required: true, minlength: 4, maxlength: 120 }), L('ملخص قصير', 'Short summary', 'summary', { required: true, minlength: 10, maxlength: 300, rows: 2 }), L('الوصف', 'Description', 'description', { required: true, minlength: 30, maxlength: 5000, rows: 5 }), L('المكان', 'Place', 'location', { required: true, minlength: 2, maxlength: 120 }),
     h('div', { class: 'grid-2' }, field(t('السعر للشخص (د.أ)', 'Price per person (JOD)'), 'price_jod', { type: 'number', min: 0, max: 5000, step: '0.01', required: true, value: v('price_jod') }), field(t('المدة بالدقائق', 'Duration in minutes'), 'duration_min', { type: 'number', min: 15, max: 1440, required: true, value: v('duration_min') }), field(t('أقل عدد للحجز', 'Minimum people'), 'min_people', { type: 'number', min: 1, max: 100, required: true, value: v('min_people', 1) }), field(t('أكبر عدد للحجز', 'Maximum people'), 'max_people', { type: 'number', min: 1, max: 100, required: true, value: v('max_people', 6) }), field(t('أقل عمر', 'Minimum age'), 'min_age', { type: 'number', min: 0, max: 99, value: v('min_age', 0) }), field(t('خط العرض (اختياري)', 'Latitude (optional)'), 'lat', { type: 'number', step: 'any', min: 29.2, max: 30.2, dir: 'ltr', value: v('lat') }), field(t('خط الطول (اختياري)', 'Longitude (optional)'), 'lng', { type: 'number', step: 'any', min: 34.8, max: 35.9, dir: 'ltr', value: v('lng') })),
     L('السلامة: سطر لكل نقطة', 'Safety: one point per line', 'safety', { rows: 3, list: true }), L('الشروط: سطر لكل نقطة', 'Conditions: one point per line', 'terms', { rows: 3, list: true }),
+    L('السعر يشمل: سطر لكل نقطة', 'Price includes: one point per line', 'includes', { rows: 3, list: true }), L('ماذا يحضر الزائر: سطر لكل نقطة', 'What guests bring: one point per line', 'bring', { rows: 3, list: true }),
     check('instant_confirm', t('تأكيد الحجوزات فوراً', 'Confirm bookings instantly'), v('instant_confirm', true)), check('needs_certificate', t('تتطلب شهادة غوص', 'Needs a diving certificate'), v('needs_certificate', false)), check('is_marine', t('تجربة في البحر أو قرب الشعاب', 'Takes place in the sea or near the reef'), v('is_marine', false)),
     h('fieldset', { class: 'checks' }, h('legend', null, t('التزاماتك لحماية المرجان (الإحاطة وعدم اللمس شرط للنشر في البحر)', 'Your reef commitments (briefing and no touching are required for sea experiences)')), Object.entries(PRACTICES).map(([k, x]) => check(`reef_${k}`, t(x[0], x[1]), v('reef_practices', []).includes(k)))),
     errorBox(), h('button', { class: 'btn btn-coral', type: 'submit' }, t('حفظ', 'Save')));
@@ -95,7 +98,7 @@ function editor(e, done) {
     const list = (k) => x[k].split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 12);
     const body = { category_id: Number(x.category_id), activity: e?.activity ?? 'custom', is_marine: x.is_marine === 'on', needs_certificate: x.needs_certificate === 'on', instant_confirm: x.instant_confirm === 'on', reef_practices: Object.keys(PRACTICES).filter((k) => x[`reef_${k}`] === 'on') };
     for (const k of ['title', 'summary', 'description', 'location']) for (const l of ['ar', 'en']) body[`${k}_${l}`] = x[`${k}_${l}`];
-    for (const k of ['safety', 'terms']) for (const l of ['ar', 'en']) body[`${k}_${l}`] = list(`${k}_${l}`);
+    for (const k of ['safety', 'terms', 'includes', 'bring']) for (const l of ['ar', 'en']) body[`${k}_${l}`] = list(`${k}_${l}`);
     for (const k of ['price_jod', 'duration_min', 'min_people', 'max_people', 'min_age', 'lat', 'lng']) body[k] = x[k] === '' ? null : Number(x[k]);
     await api(e ? `/provider/experiences/${e.id}` : '/provider/experiences', { method: e ? 'PATCH' : 'POST', body });
     d.close(); toast(t('حُفظت التجربة', 'Experience saved')); done();

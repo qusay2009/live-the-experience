@@ -3,7 +3,7 @@ import { db } from '../lib/supabase.js';
 import { v, parse, SLUG } from '../lib/validate.js';
 import { limit } from '../lib/guard.js';
 
-export const EXPERIENCE_DETAIL = 'id,slug,activity,title_ar,title_en,summary_ar,summary_en,description_ar,description_en,price_jod,duration_min,location_ar,location_en,lat,lng,min_people,max_people,min_age,is_marine,needs_certificate,safety_ar,safety_en,terms_ar,terms_en,reef_practices,reef_score,instant_confirm,is_demo,rating_avg,rating_count,category:categories(slug,name_ar,name_en),provider:providers(id,business_name,description,is_demo),images:experience_images(asset_key,storage_path,alt_ar,alt_en,sort)';
+export const EXPERIENCE_DETAIL = 'id,slug,activity,title_ar,title_en,summary_ar,summary_en,description_ar,description_en,price_jod,duration_min,location_ar,location_en,lat,lng,min_people,max_people,min_age,is_marine,needs_certificate,safety_ar,safety_en,terms_ar,terms_en,includes_ar,includes_en,bring_ar,bring_en,reef_practices,reef_score,instant_confirm,is_demo,rating_avg,rating_count,category:categories(slug,name_ar,name_en),provider:providers(id,business_name,description,is_demo),images:experience_images(asset_key,storage_path,alt_ar,alt_en,sort)';
 
 const SEARCH = {
   q: v.optional(v.text(1, 80)), category: v.optional(v.match(/^[a-z-]{2,31}$/)), place: v.optional(v.text(1, 80)),

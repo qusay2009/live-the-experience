@@ -8,7 +8,7 @@ import { emailOf, mailLink, PASSWORD, sql } from './helpers.mjs';
 const BASE = 'http://localhost:8788', SHOTS = process.env.SHOTS;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 sql('delete from private.rate_limits'); // earlier runs share this machine's address
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }) // software 3D, so the simulations run without a graphics card;
 const problems = [];
 let done = 0;
 const say = (x) => { done++; process.stdout.write(`ok ${done} ${x}\n`); };
@@ -49,16 +49,23 @@ try {
   await guest.locator('.days button:enabled').nth(3).click();
   await guest.locator('.times button:enabled').first().click();
   await guest.locator('#book').getByRole('button', { name: 'Continue' }).click();
-  await dialog(guest).getByRole('button', { name: 'Confirm booking' }).click();
+  await dialog(guest).getByRole('button', { name: 'Confirm and go to payment' }).click();
   assert.equal(await guest.locator('dialog[open] [name=reef_pledge]').isVisible(), true, 'pledge is required before a sea booking');
   say('sea booking is refused without the reef promise');
   await guest.check('[name=reef_pledge]');
-  await dialog(guest).getByRole('button', { name: 'Confirm booking' }).click();
-  await guest.getByRole('link', { name: 'See my bookings' }).click();
-  await guest.getByRole('button', { name: 'Demo payment' }).click();
-  await guest.getByRole('button', { name: 'Record payment' }).click();
+  await dialog(guest).getByRole('button', { name: 'Confirm and go to payment' }).click();
+  await dialog(guest).getByRole('button', { name: /^Pay .* \(demo\)$/ }).waitFor(); await guest.shot('guest-payment');
+  await dialog(guest).getByRole('button', { name: /^Pay .* \(demo\)$/ }).click();
+  await dialog(guest).getByRole('img', { name: 'Ticket code' }).waitFor(); await guest.waitForTimeout(300); await guest.shot('guest-ticket');
+  const code = await dialog(guest).locator('.ticket-code b').innerText();
+  assert.match(code, /^LTE-[A-Z0-9]{10}$/);
+  const [ics] = await Promise.all([guest.waitForEvent('download'), dialog(guest).getByRole('button', { name: 'Add to calendar' }).click()]);
+  assert.equal(ics.suggestedFilename(), `${code}.ics`);
+  await dialog(guest).getByRole('link', { name: 'See my bookings' }).click();
   await guest.getByText('Paid (demo)', { exact: true }).waitFor();
-  say('book and record a demo payment'); await guest.shot('guest-bookings');
+  assert.equal(await guest.getByRole('button', { name: 'Pay now' }).count(), 0);
+  await guest.getByRole('button', { name: 'Ticket', exact: true }).click(); await dialog(guest).getByText(code).waitFor(); await dialog(guest).getByRole('button', { name: 'Close' }).click();
+  say('book, pay in demo mode, get a ticket and a calendar file'); await guest.shot('guest-bookings');
   await guest.locator('.booking').getByRole('button', { name: 'Cancel' }).click();
   await guest.getByRole('button', { name: 'Yes, cancel it' }).click();
   await guest.getByText('No upcoming bookings.').waitFor();
@@ -90,6 +97,11 @@ try {
   await admin.locator('.item', { hasText: 'Browser test boats' }).first().getByRole('button', { name: 'Approve' }).click();
   await admin.getByText('Decision saved').waitFor();
   say('administrator approves the host');
+
+  await host.goto(`${BASE}/en/provider?ref=${code}`);
+  await host.getByText('No booking with this reference on your experiences.').waitFor();
+  say('a host cannot open another host’s ticket');
+  await host.goto(`${BASE}/en/provider`);
 
   // Host adds an experience, photo and times, then sends it for review
   await host.reload(); await host.locator('.kpis').waitFor(); await host.waitForTimeout(400); await host.shot('host-overview');
@@ -136,6 +148,25 @@ try {
   await guest.locator('main form [type=submit]').click();
   await guest.locator('.toast').first().waitFor();
   say('send a reef report');
+
+  // The simulations, with the clock moved by hand
+  const play = async (name) => { await guest.goto(`${BASE}/en/live?frame&try=${name}`); await guest.waitForFunction(() => window.lteSim, null, { timeout: 40000 }); await guest.evaluate(() => { const w = window.lteWorld; w.stop(); w.start = () => {}; w.renderer.render = () => {}; }); };
+  await play('fishing');
+  const caught = await guest.evaluate(async () => {
+    const until = (state, max = 600) => { for (let i = 0; i < max && window.lteSim.debug.state !== state; i++) window.lteWorld.step(0.05); if (window.lteSim.debug.state !== state) throw new Error(`stuck in ${window.lteSim.debug.state}, wanted ${state}`); };
+    for (let n = 0; n < 3; n++) { until('aim'); window.lteSim.press(); for (let i = 0; i < 20; i++) window.lteWorld.step(0.05); window.lteSim.release(); until('bite'); window.lteSim.press(); window.lteSim.release(); window.lteSim.debug.reel(); window.lteSim.press(); until('card', 100); window.lteSim.release(); document.querySelector('.hud-sheet .btn-coral').click(); }
+    return document.querySelector('.hud-count').textContent;
+  });
+  assert.equal(caught, '3 of 3');
+  await guest.locator('.offer a.btn-coral').waitFor();
+  assert.match(await guest.locator('.offer a.btn-coral').getAttribute('href'), /fishing-with-locals\?book=1#book$/);
+  await play('dive');
+  await guest.evaluate(() => { for (const k of ['butterfly', 'clown', 'goldie', 'puffer', 'turtle']) { window.lteSim.debug.aim(k); window.lteWorld.step(0.02); window.lteSim.press(); } });
+  assert.equal(await guest.locator('.hud-count').innerText(), '5 of 5');
+  await play('cruise');
+  await guest.evaluate(() => { window.lteSim.debug.collect(); for (let i = 0; i < 20; i++) window.lteWorld.step(0.05); window.lteSim.press(); });
+  await guest.locator('.offer').waitFor({ timeout: 15000 });
+  say('play the fishing, diving and boat simulations, each ends with a booking offer');
 
   // Lockout is visible to the person
   const out = await (await browser.newContext({ locale: 'en-GB' })).newPage();

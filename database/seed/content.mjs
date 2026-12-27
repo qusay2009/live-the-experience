@@ -233,3 +233,12 @@ export const reviews = [
   ['pottery-workshop', 'Demo visitor 9', 4, null, 'Messy, relaxing and well taught.'],
   ['seabed-cleanup-dive', 'زائر تجريبي 10', 5, 5, 'منظمة وواضحة. تعلّمت متى أترك القطعة مكانها.'],
 ];
+
+// Sample answers to "what does the price cover?" and "what do I bring?". Real hosts write their own.
+const PACK = {
+  dive: [['المعدات والهواء والأثقال', 'مرشد أو مدرب مرافق', 'إحاطة عن المرجان قبل النزول', 'ماء للشرب بأكواب متعددة الاستخدام'], ['Gear, air and weights', 'A guide or instructor with you', 'A reef briefing before entering', 'Drinking water in reusable cups'], ['ملابس سباحة ومنشفة', 'قميص واقٍ من الشمس بدلاً من الكريم'], ['Swimwear and a towel', 'A sun shirt instead of sunscreen']],
+  boat: [['القارب والقبطان والوقود', 'سترات نجاة بكل المقاسات', 'ماء للشرب بأكواب متعددة الاستخدام'], ['Boat, captain and fuel', 'Life jackets in every size', 'Drinking water in reusable cups'], ['قبعة ونظارة شمسية', 'حذاء لا ينزلق'], ['Hat and sunglasses', 'Shoes that do not slip']],
+  fish: [['القارب والصياد والوقود', 'عدة الصيد والطعم', 'سترات نجاة'], ['Boat, fisher and fuel', 'Fishing tackle and bait', 'Life jackets'], ['قبعة وماء إضافي', 'ملابس لا تخاف عليها من البلل'], ['A hat and extra water', 'Clothes that can get wet']],
+  land: [['المرشد أو صاحب الحرفة', 'المواد والأدوات المذكورة في الوصف'], ['The guide or maker', 'Materials and tools named in the description'], ['ماء وحذاء مريح'], ['Water and comfortable shoes']],
+};
+export const extras = (e) => { const k = /fish/.test(e.image) ? 'fish' : /dive|marine-life|cleanup|coral|buoyancy/.test(e.image) ? 'dive' : e.is_marine ? 'boat' : 'land', [includes_ar, includes_en, bring_ar, bring_en] = PACK[k]; return { includes_ar, includes_en, bring_ar, bring_en }; };

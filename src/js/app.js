@@ -3,6 +3,7 @@ import { $, $$, api, fmtDate, getSession, h, icon, lang, link, loginUrl, pick, s
 // Page code loads on demand: each page downloads only its own module.
 const PAGES = {
   home: () => import('./pages/home.js'), experiences: () => import('./pages/experiences.js'), experience: () => import('./pages/experience.js'),
+  live: () => import('./pages/live.js'),
   reef: () => import('./pages/reef.js'), initiatives: () => import('./pages/initiatives.js'), auth: () => import('./pages/auth.js'), contact: () => import('./pages/contact.js'),
   profile: () => import('./pages/profile.js'), bookings: () => import('./pages/bookings.js'), favorites: () => import('./pages/favorites.js'),
   provider: () => import('./pages/provider.js'), admin: () => import('./pages/admin.js'),

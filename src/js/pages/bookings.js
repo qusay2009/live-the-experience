@@ -1,5 +1,6 @@
 import { $, api, act, confirmBox, empty, failed, fmtDate, fmtTime, h, jod, link, modal, onForm, people, pick, requireUser, t, toast } from '../lib/core.js';
 import { picture } from '../lib/cards.js';
+import { payStep, ticket } from '../lib/ticket.js';
 
 export const STATUS = { pending: ['بانتظار التأكيد', 'Awaiting confirmation', 'warn'], confirmed: ['مؤكد', 'Confirmed', 'ok'], completed: ['مكتمل', 'Completed', ''], cancelled: ['ملغى', 'Cancelled', 'bad'] };
 export const PAY = { unpaid: ['غير مدفوع', 'Unpaid', 'warn'], demo_paid: ['مدفوع (تجريبي)', 'Paid (demo)', 'ok'], paid: ['مدفوع', 'Paid', 'ok'], failed: ['فشل الدفع', 'Payment failed', 'bad'], refunded: ['مُعاد', 'Refunded', ''] };
@@ -25,12 +26,13 @@ export default async function bookings({ config }) {
     return h('article', { class: 'booking' }, picture(e.images.find((i) => i.status === 'approved'), 'custom', { alt: '', sizes: '150px' }),
       h('div', null, h('h3', null, h('a', { href: link(`/experiences/${e.slug}`) }, pick(e, 'title'))), h('p', { class: 'meta' }, h('span', null, `${fmtDate(b.starts_at)}${t('، ', ', ')}${fmtTime(b.starts_at)}`), h('span', null, people(b.participants)), h('span', null, h('b', null, Number(b.total_jod) ? jod(b.total_jod) : t('مجاني', 'Free')))), h('p', null, badge(STATUS, b.status), ' ', Number(b.total_jod) > 0 && b.payment && badge(PAY, b.payment.status), ' ', h('small', { class: 'muted', dir: 'ltr' }, b.reference)), b.notes && h('p', { class: 'note', dir: 'auto' }, b.notes)),
       h('div', { class: 'actions' },
-        active && Number(b.total_jod) > 0 && b.payment?.status === 'unpaid' && settings.payment_mode === 'demo' && h('button', { class: 'btn btn-small', type: 'button', onclick: (ev) => pay(ev.currentTarget, b, reload) }, t('دفع تجريبي', 'Demo payment')),
+        active && Number(b.total_jod) > 0 && b.payment?.status === 'unpaid' && settings.payment_mode === 'demo' && h('button', { class: 'btn btn-small', type: 'button', onclick: () => pay(b, reload) }, t('ادفع الآن', 'Pay now')),
+        active && h('button', { class: 'btn btn-small btn-line', type: 'button', onclick: () => modal(b.status === 'pending' ? t('حجزك بانتظار التأكيد', 'Waiting for the host') : t('تذكرتك', 'Your ticket'), ticket(b, e, Number(b.total_jod) > 0 && t(...PAY[b.payment?.status ?? 'unpaid']))) }, t('التذكرة', 'Ticket')),
         canCancel && h('button', { class: 'btn btn-small btn-danger', type: 'button', onclick: async (ev) => { const btn = ev.currentTarget; if (await confirmBox(t('إلغاء الحجز؟', 'Cancel this booking?'), t(`سنحرر مقاعدك في «${pick(e, 'title')}».`, `Your seats on “${pick(e, 'title')}” will be released.`), t('نعم، ألغِ الحجز', 'Yes, cancel it'))) act(btn, async () => { await api(`/bookings/${b.id}/cancel`, { method: 'POST', body: {} }); reload(); }, t('أُلغي الحجز', 'Booking cancelled')); } }, t('إلغاء', 'Cancel')),
         b.status === 'completed' && !b.review?.id && !b.review?.length && h('button', { class: 'btn btn-small btn-coral', type: 'button', onclick: () => review(b, reload) }, t('قيّم التجربة', 'Write a review'))));
   }
-  async function pay(btn, b, reload) {
-    if (await confirmBox(t('دفع تجريبي', 'Demo payment'), t(`سنسجّل ${jod(b.total_jod)} كدفعة تجريبية. لا بطاقة ولا خصم حقيقي.`, `We will record ${jod(b.total_jod)} as a demo payment. No card, no real charge.`), t('تسجيل الدفعة', 'Record payment'), false)) act(btn, async () => { await api(`/bookings/${b.id}/pay-demo`, { method: 'POST', body: {} }); reload(); }, t('سُجّلت الدفعة التجريبية', 'Demo payment recorded'));
+  function pay(b, reload) {
+    const d = modal(t('الدفع', 'Payment'), payStep(jod(b.total_jod), { onPay: (btn) => act(btn, async () => { await api(`/bookings/${b.id}/pay-demo`, { method: 'POST', body: {} }); d.close(); reload(); }, t('سُجّلت الدفعة التجريبية', 'Demo payment recorded')) }));
   }
   function review(b, reload) {
     const scale = (name, label) => h('label', null, label, h('select', { name, required: true }, h('option', { value: '' }, t('اختر', 'Choose')), [5, 4, 3, 2, 1].map((n) => h('option', { value: n }, t(`${n} من 5`, `${n} out of 5`)))));

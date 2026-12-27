@@ -4,9 +4,9 @@
 .hero { position: relative; min-height: min(100svh, 980px); display: grid; align-items: end; overflow: hidden; background: var(--ocean-800); color: #fff; padding-block: 8rem 9rem; }
 .hero-media { position: absolute; inset: -6% 0; z-index: 0; will-change: translate; }
 .hero-media :is(picture, img, svg) { width: 100%; height: 100%; object-fit: cover; }
-.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(3 32 46 / .88), rgb(3 32 46 / .3) 52%, transparent 78%); }
+.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(3 32 46 / .8), rgb(3 32 46 / .16) 48%, transparent 70%); }
 .hero-copy { position: relative; z-index: 1; display: grid; gap: 1.1rem; justify-items: start; }
-.hero h1 { font-size: clamp(2.9rem, 9.4vw, 7rem); line-height: 1.16; }
+.hero h1 { font-size: clamp(2.6rem, 6.6vw, 5.2rem); line-height: 1.16; }
 html[lang="en"] .hero h1 { line-height: 1; letter-spacing: -.035em; }
 .hero h1 span { display: block; animation: surface 1s var(--ease) both; } .hero h1 span + span { animation-delay: .12s; color: var(--aqua); }
 .hero .lead { color: #eaf5f5; animation: surface 1s .24s var(--ease) both; } .hero .actions { animation: surface 1s .34s var(--ease) both; }
